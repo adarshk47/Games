@@ -235,10 +235,44 @@ class AppThemeController {
       decor: 'newyear',
       layout: AppLayout.bento,
     ),
+    AppThemeData(
+      id: 'kites',
+      name: 'Makar Sankranti',
+      bg0: Color(0xFF0B1E3F),
+      bg1: Color(0xFF1D4E89),
+      orb: Color(0xFFF97316),
+      orb2: Color(0xFFFACC15),
+      accent: Color(0xFFF97316),
+      highlight: Color(0xFFFDE68A),
+      decor: 'kites',
+      layout: AppLayout.mosaic,
+    ),
+    AppThemeData(
+      id: 'tiranga',
+      name: 'Republic Day',
+      bg0: Color(0xFF0A1628),
+      bg1: Color(0xFF0F3D2E),
+      orb: Color(0xFFFF9933),
+      orb2: Color(0xFF138808),
+      accent: Color(0xFFFF9933),
+      highlight: Color(0xFFFFFFFF),
+      decor: 'tiranga',
+      layout: AppLayout.rooms,
+    ),
   ];
 
-  /// Players who never picked a theme get this release's own theme.
-  static int get defaultIndex => themes.indexWhere((t) => t.id == kStageTheme);
+  /// Players who never picked a theme get this release's own theme; from
+  /// stage 3 the season's theme takes over in January (Makar Sankranti kites
+  /// 6–17 Jan, Republic Day 18–31 Jan).
+  static int get defaultIndex => themes.indexWhere((t) => t.id == seasonalId(DateTime.now()));
+
+  static String seasonalId(DateTime now) {
+    if (kStage >= 3 && now.month == 1) {
+      if (now.day >= 6 && now.day <= 17) return 'kites';
+      if (now.day >= 18) return 'tiranga';
+    }
+    return kStageTheme;
+  }
 
   /// Themes that can be picked in this release (see release_stage.dart).
   static bool visible(int i) => i >= 0 && i < themes.length && themeInStage(themes[i].id);

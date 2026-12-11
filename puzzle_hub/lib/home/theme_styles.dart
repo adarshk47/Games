@@ -19,6 +19,8 @@ class ThemeStyle {
       'winter' => (Colors.white.withValues(alpha: 0.55), const Color(0xFFA5F3FC)),
       'christmas' => (const Color(0xFFFDE68A), const Color(0xFFDC2626)),
       'newyear' => (const Color(0xFFFACC15), const Color(0xFFF472B6)),
+      'kites' => (const Color(0xFFFDE68A), const Color(0xFFF97316)),
+      'tiranga' => (const Color(0xFFFF9933), const Color(0xFF138808)),
       _ => (null, null),
     };
     if (border == null) return child;
@@ -45,6 +47,8 @@ class ThemeStyle {
           const [Color(0xFF7C3AED), Color(0xFFDB2777)],
         ),
       'winter' => ('❄️', tr('home.season.winter'), tr('home.season.winter_sub'), const [Color(0xFF1E40AF), Color(0xFF0E7490)]),
+      'kites' => ('🪁', tr('home.season.kites'), tr('home.season.kites_sub'), const [Color(0xFFEA580C), Color(0xFF1D4ED8)]),
+      'tiranga' => ('🇮🇳', tr('home.season.tiranga'), tr('home.season.tiranga_sub'), const [Color(0xFFFF9933), Color(0xFF138808)]),
       _ => (null, null, null, null),
     };
     if (emoji == null) return null;

@@ -125,6 +125,8 @@ const Map<String, int> kThemeStage = {
   'neon': 1,
   'christmas': 2,
   'newyear': 3,
+  'kites': 3,
+  'tiranga': 3,
 };
 
 /// Each stage's own theme, used until the player picks one:

@@ -94,6 +94,10 @@ class _OrbPainter extends CustomPainter {
         paintChristmasLayer(canvas, s, t);
       case 'newyear':
         paintNewYearLayer(canvas, s, t);
+      case 'kites':
+        paintKitesLayer(canvas, s, t);
+      case 'tiranga':
+        paintTirangaLayer(canvas, s, t);
     }
   }
 

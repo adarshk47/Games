@@ -186,3 +186,114 @@ void _starShape(Canvas canvas, Offset c, double size, Color color) {
     ..color = color;
   canvas.drawPath(path, _p);
 }
+
+/// Makar Sankranti: kites of many colours swaying on their strings, a warm
+/// winter sun and small til-gud sparkles.
+void paintKitesLayer(Canvas canvas, Size s, double t) {
+  if (s.isEmpty) return;
+  // Low winter sun, top right.
+  final sun = Offset(s.width * 0.85, s.height * 0.12);
+  _p.shader = RadialGradient(colors: [const Color(0xFFFDE68A).withValues(alpha: 0.55), const Color(0xFFF97316).withValues(alpha: 0)])
+      .createShader(Rect.fromCircle(center: sun, radius: s.width * 0.28));
+  canvas.drawCircle(sun, s.width * 0.28, _p);
+  _p
+    ..shader = null
+    ..color = const Color(0xFFFDE68A).withValues(alpha: 0.85);
+  canvas.drawCircle(sun, s.width * 0.06, _p);
+  const colors = [Color(0xFFEF4444), Color(0xFFF59E0B), Color(0xFF22C55E), Color(0xFF3B82F6), Color(0xFFEC4899), Color(0xFF8B5CF6)];
+  for (var i = 0; i < 6; i++) {
+    final sway = math.sin(_tau * (t * (0.8 + i * 0.13) + i * 0.37));
+    final c = Offset(
+      s.width * (0.1 + 0.16 * i) + sway * 10,
+      s.height * (0.14 + 0.11 * ((i * 2) % 5)) + math.cos(_tau * (t + i * 0.2)) * 6,
+    );
+    final k = 13.0 + (i % 3) * 4;
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(sway * 0.25);
+    final kite = Path()
+      ..moveTo(0, -k)
+      ..lineTo(k * 0.75, 0)
+      ..lineTo(0, k * 1.1)
+      ..lineTo(-k * 0.75, 0)
+      ..close();
+    _p.color = colors[i].withValues(alpha: 0.85);
+    canvas.drawPath(kite, _p);
+    _stroke
+      ..strokeWidth = 1
+      ..color = Colors.white.withValues(alpha: 0.5);
+    canvas.drawLine(Offset(0, -k), Offset(0, k * 1.1), _stroke);
+    canvas.drawLine(Offset(-k * 0.75, 0), Offset(k * 0.75, 0), _stroke);
+    // Little tail bows.
+    for (var b = 1; b <= 3; b++) {
+      final p = Offset(math.sin(_tau * t * 2 + b) * 3, k * 1.1 + b * 6.0);
+      _p.color = colors[(i + b) % colors.length].withValues(alpha: 0.8);
+      canvas.drawCircle(p, 2.2, _p);
+    }
+    canvas.restore();
+    // String down to the roof tops.
+    _stroke
+      ..strokeWidth = 0.8
+      ..color = Colors.white.withValues(alpha: 0.28);
+    final string = Path()
+      ..moveTo(c.dx, c.dy + k * 1.1)
+      ..quadraticBezierTo(c.dx - 30 + sway * 12, s.height * 0.6, s.width * (0.2 + 0.12 * i), s.height);
+    canvas.drawPath(string, _stroke);
+  }
+  // Til-gud sparkles.
+  for (var i = 0; i < 18; i++) {
+    final seed = (i * 0.6180339) % 1.0;
+    final tw = (seed + t * 1.5) % 1.0;
+    _p.color = const Color(0xFFFDE68A).withValues(alpha: 0.6 * _fade(tw));
+    canvas.drawCircle(Offset(s.width * ((i * 0.137) % 1.0), s.height * (0.08 + 0.85 * seed)), 1.6, _p);
+  }
+}
+
+/// Republic Day: saffron, white and green ribbons waving at the top, a slowly
+/// turning 24-spoke chakra and marigold petals drifting down.
+void paintTirangaLayer(Canvas canvas, Size s, double t) {
+  if (s.isEmpty) return;
+  const saffron = Color(0xFFFF9933), white = Color(0xFFFFFFFF), green = Color(0xFF138808), navy = Color(0xFF1E3A8A);
+  final band = s.height * 0.018;
+  for (final (i, col) in [saffron, white, green].indexed) {
+    final path = Path()..moveTo(0, band * i);
+    for (var x = 0.0; x <= s.width; x += 8) {
+      path.lineTo(x, band * i + math.sin(_tau * (x / s.width + t)) * 5);
+    }
+    for (var x = s.width; x >= 0; x -= 8) {
+      path.lineTo(x, band * (i + 1) + math.sin(_tau * (x / s.width + t)) * 5);
+    }
+    path.close();
+    _p
+      ..shader = null
+      ..color = col.withValues(alpha: 0.35);
+    canvas.drawPath(path, _p);
+  }
+  // Chakra, bottom right, turning slowly.
+  final c = Offset(s.width * 0.82, s.height * 0.8);
+  final r = s.width * 0.14;
+  _stroke
+    ..strokeWidth = 2.2
+    ..color = navy.withValues(alpha: 0.5);
+  canvas.drawCircle(c, r, _stroke);
+  _stroke.strokeWidth = 1.1;
+  for (var k = 0; k < 24; k++) {
+    final a = _tau * (k / 24 + t * 0.1);
+    canvas.drawLine(c, c + Offset(math.cos(a) * r, math.sin(a) * r), _stroke);
+  }
+  _p.color = navy.withValues(alpha: 0.5);
+  canvas.drawCircle(c, r * 0.12, _p);
+  // Marigold petals.
+  const petals = [Color(0xFFFB923C), Color(0xFFFACC15), Color(0xFFF97316)];
+  for (var i = 0; i < 22; i++) {
+    final seed = (i * 0.6180339) % 1.0;
+    final fall = (seed + t * (0.5 + (i % 3) * 0.15)) % 1.0;
+    final x = s.width * ((i * 0.191 + 0.05 * math.sin(_tau * (t * 2 + seed))) % 1.0);
+    canvas.save();
+    canvas.translate(x, s.height * (0.08 + fall * 0.95));
+    canvas.rotate(_tau * (t * 2 + seed));
+    _p.color = petals[i % 3].withValues(alpha: 0.75 * _fade(fall));
+    canvas.drawOval(const Rect.fromLTWH(-4, -2, 8, 4), _p);
+    canvas.restore();
+  }
+}

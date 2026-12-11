@@ -3,6 +3,12 @@
 
 const Map<String, Map<String, String>> euroStrings = {
   'de': {
+    "home.theme.kites": "Makar Sankranti",
+    "home.theme.tiranga": "Tag der Republik",
+    "home.season.kites": "Fröhliches Makar Sankranti!",
+    "home.season.kites_sub": "Steig hoch hinaus – ein neues Rätsel wartet 🪁",
+    "home.season.tiranga": "Frohen Tag der Republik!",
+    "home.season.tiranga_sub": "Spiel mit Stolz – schärf deinen Verstand 🇮🇳",
     "home.layout.mosaic": "Mosaik",
     "home.layout.az": "A–Z",
     "home.layout.rooms": "Räume",
@@ -1444,6 +1450,12 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 Steine gingen zurück aufs Feld",
   },
   'fr': {
+    "home.theme.kites": "Makar Sankranti",
+    "home.theme.tiranga": "Fête de la République",
+    "home.season.kites": "Joyeux Makar Sankranti !",
+    "home.season.kites_sub": "Vole haut – un nouveau puzzle t’attend 🪁",
+    "home.season.tiranga": "Bonne fête de la République !",
+    "home.season.tiranga_sub": "Joue avec fierté – aiguise ton esprit 🇮🇳",
     "home.layout.mosaic": "Mosaïque",
     "home.layout.az": "A–Z",
     "home.layout.rooms": "Salles",
@@ -2882,6 +2894,12 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 tuiles sont retournées sur le plateau",
   },
   'es': {
+    "home.theme.kites": "Makar Sankranti",
+    "home.theme.tiranga": "Día de la República",
+    "home.season.kites": "¡Feliz Makar Sankranti!",
+    "home.season.kites_sub": "Vuela alto: un nuevo puzle te espera 🪁",
+    "home.season.tiranga": "¡Feliz Día de la República!",
+    "home.season.tiranga_sub": "Juega con orgullo: agudiza tu mente 🇮🇳",
     "home.layout.mosaic": "Mosaico",
     "home.layout.az": "A–Z",
     "home.layout.rooms": "Salas",
@@ -4338,6 +4356,12 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 fichas volvieron al tablero",
   },
   'it': {
+    "home.theme.kites": "Makar Sankranti",
+    "home.theme.tiranga": "Festa della Repubblica",
+    "home.season.kites": "Buon Makar Sankranti!",
+    "home.season.kites_sub": "Vola in alto – un nuovo puzzle ti aspetta 🪁",
+    "home.season.tiranga": "Buona Festa della Repubblica!",
+    "home.season.tiranga_sub": "Gioca con orgoglio – allena la mente 🇮🇳",
     "home.layout.mosaic": "Mosaico",
     "home.layout.az": "A–Z",
     "home.layout.rooms": "Stanze",
