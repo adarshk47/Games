@@ -53,7 +53,11 @@ class FlowPuzzle {
 
 class FlowLevels {
   FlowLevels._();
-  static const count = 100;
+  static const count = 300;
+
+  /// Board sizes grow over the first 100 levels (unchanged); 101-300 add
+  /// new boards at the top size.
+  static const ramp = 100;
   static final Map<String, FlowPuzzle> _cache = {};
 
   /// Grid side: grows in steps through the tier (difficulty rises with the
@@ -62,7 +66,7 @@ class FlowLevels {
         FlowTier.easy => level <= 50 ? 5 : 6,
         FlowTier.medium => level <= 50 ? 6 : 7,
         FlowTier.hard => level <= 50 ? 8 : 9,
-        FlowTier.extreme => 10 + ((level - 1) * 3 ~/ count).clamp(0, 2),
+        FlowTier.extreme => 10 + ((level.clamp(1, ramp) - 1) * 3 ~/ ramp).clamp(0, 2),
       };
 
   static int pairCountFor(FlowTier t, int level) {

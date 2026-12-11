@@ -27,7 +27,11 @@ enum BjTier {
 }
 
 /// Levels per tier.
-const kBjLevels = 100;
+const kBjLevels = 300;
+
+/// Difficulty rises over the first 100 levels; levels 101-300 stay at the top
+/// difficulty with new boards (levels 1-100 are unchanged).
+const kBjRampLevels = 100;
 
 /// Seats per bus.
 const kBjSeats = 3;
@@ -86,8 +90,8 @@ BjTierSpec bjSpec(BjTier t) => switch (t) {
     };
 
 int _lerp((int, int) ab, int level) {
-  final l = level.clamp(1, kBjLevels);
-  return ab.$1 + ((ab.$2 - ab.$1) * (l - 1) / (kBjLevels - 1)).round();
+  final l = level.clamp(1, kBjRampLevels);
+  return ab.$1 + ((ab.$2 - ab.$1) * (l - 1) / (kBjRampLevels - 1)).round();
 }
 
 int bjColorsFor(BjTier t, int level) => _lerp(bjSpec(t).colors, level);

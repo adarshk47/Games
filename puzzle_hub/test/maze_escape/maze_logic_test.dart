@@ -66,7 +66,7 @@ void main() {
     expect(LabLevel.of(MazeTier.hard, 5).torches, 2);
     expect(LabLevel.of(MazeTier.hard, 5).limited, isTrue);
     expect(LabLevel.of(MazeTier.extreme, kLevelCount).size, 27);
-    expect(kLevelCount, 100);
+    expect(kLevelCount, 300);
     expect(LabLevel.of(MazeTier.extreme, 5).fogRadius, 2);
     expect(LabLevel.of(MazeTier.extreme, 5).torches, 1);
     expect(LabLevel.of(MazeTier.extreme, 5).limitFactor, lessThan(LabLevel.of(MazeTier.hard, 5).limitFactor));

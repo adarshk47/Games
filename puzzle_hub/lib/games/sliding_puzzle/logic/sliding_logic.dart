@@ -14,7 +14,7 @@ enum SlideTier {
   final int baseDepth;
   final int depthStep;
 
-  static const levelCount = 100;
+  static const levelCount = 300;
 
   /// Number of random single-tile moves used to scramble [level] (1-based).
   /// Levels 1-20 keep their original depth; after that the depth keeps

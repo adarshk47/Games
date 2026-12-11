@@ -25,7 +25,7 @@ void main() {
 
   test('depth increases with level and tiers have the right sizes', () {
     expect(SlideTier.values.map((t) => t.size), [3, 4, 5, 6]);
-    expect(SlideTier.levelCount, 100);
+    expect(SlideTier.levelCount, 300);
     for (final t in SlideTier.values) {
       expect(t.depthFor(20), greaterThan(t.depthFor(1)));
       for (var l = 2; l <= SlideTier.levelCount; l++) {

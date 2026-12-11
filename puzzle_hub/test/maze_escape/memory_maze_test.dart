@@ -39,7 +39,7 @@ void main() {
     }
   });
 
-  test('there are 100 levels per tier', () => expect(kLevelCount, 100));
+  test('there are 300 levels per tier', () => expect(kLevelCount, 300));
 
   test('memory tier params', () {
     const sizes = {

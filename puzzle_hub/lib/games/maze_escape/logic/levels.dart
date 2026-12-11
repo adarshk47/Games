@@ -1,5 +1,9 @@
 /// Level definitions + star rules (pure Dart).
-const int kLevelCount = 100;
+const int kLevelCount = 300;
+
+/// Difficulty rises over the first 100 levels; levels 101-300 stay at the top
+/// difficulty with new boards (levels 1-100 are unchanged).
+const int kRampLevels = 100;
 
 /// Difficulty tier, for the Labyrinth.
 enum MazeTier {
@@ -12,11 +16,11 @@ enum MazeTier {
   final String label;
 }
 
-/// Linear interpolation of [a]..[b] over levels 1..[kLevelCount].
-int _lerp(int a, int b, int level) => a + ((level - 1) * (b - a) / (kLevelCount - 1)).round();
+/// Linear interpolation of [a]..[b] over levels 1..[kRampLevels] (then flat).
+int _lerp(int a, int b, int level) => a + ((level.clamp(1, kRampLevels) - 1) * (b - a) / (kRampLevels - 1)).round();
 
 /// Same as [_lerp] for fractional values.
-double _lerpD(double a, double b, int level) => a + (level - 1) * (b - a) / (kLevelCount - 1);
+double _lerpD(double a, double b, int level) => a + (level.clamp(1, kRampLevels) - 1) * (b - a) / (kRampLevels - 1);
 
 class LabLevel {
   const LabLevel(this.tier, this.level, this.size, this.fogRadius, this.limitFactor, this.torches, this.seed);

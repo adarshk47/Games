@@ -54,7 +54,7 @@ void main() {
         expect(identical(a, b) || a.solution.toString() == b.solution.toString(), isTrue);
       }
       expect(FlowLevels.generate(FlowTier.easy, 1).size, 5);
-      expect(FlowLevels.count, 100);
+      expect(FlowLevels.count, 300);
       expect(FlowLevels.generate(FlowTier.easy, 30).pairs.length, inInclusiveRange(4, 5));
       expect(FlowLevels.generate(FlowTier.easy, 100).size, 6);
       expect(FlowLevels.generate(FlowTier.medium, 30).size, 6);

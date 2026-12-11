@@ -28,7 +28,11 @@ enum HsTier {
 }
 
 /// Levels per tier.
-const kHsLevels = 100;
+const kHsLevels = 300;
+
+/// Difficulty rises over the first 100 levels; levels 101-300 stay at the top
+/// difficulty with new boards (levels 1-100 are unchanged).
+const kHsRampLevels = 100;
 
 /// A top run of this many tiles of one color clears.
 const kHsClearAt = 10;
@@ -83,8 +87,8 @@ HsTierSpec hsSpec(HsTier t) => switch (t) {
     };
 
 int _lerp(int a, int b, int level) {
-  final l = level.clamp(1, kHsLevels);
-  return a + ((b - a) * (l - 1) / (kHsLevels - 1)).round();
+  final l = level.clamp(1, kHsRampLevels);
+  return a + ((b - a) * (l - 1) / (kHsRampLevels - 1)).round();
 }
 
 int hsColorsFor(HsTier t, int level) => _lerp(hsSpec(t).minColors, hsSpec(t).maxColors, level);

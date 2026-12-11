@@ -27,7 +27,11 @@ enum TmTier {
 }
 
 /// Levels per tier.
-const kTmLevels = 100;
+const kTmLevels = 300;
+
+/// Difficulty rises over the first 100 levels; levels 101-300 stay at the top
+/// difficulty with new boards (levels 1-100 are unchanged).
+const kTmRampLevels = 100;
 
 /// Tray slots.
 const kTmTray = 7;
@@ -108,8 +112,8 @@ TmTierSpec tmSpec(TmTier t) => switch (t) {
     };
 
 int _lerp(int a, int b, int level) {
-  final l = level.clamp(1, kTmLevels);
-  return a + ((b - a) * (l - 1) / (kTmLevels - 1)).round();
+  final l = level.clamp(1, kTmRampLevels);
+  return a + ((b - a) * (l - 1) / (kTmRampLevels - 1)).round();
 }
 
 /// Approximate tile count for a level (exact count may be a little lower).

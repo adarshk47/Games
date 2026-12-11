@@ -21,7 +21,11 @@ enum BsDifficulty {
 }
 
 /// Levels per difficulty.
-const int kBsLevelCount = 100;
+const int kBsLevelCount = 300;
+
+/// Difficulty rises over the first 100 levels; levels 101-300 stay at the top
+/// difficulty with new boards (levels 1-100 are unchanged).
+const int kBsRampLevels = 100;
 
 /// Colour range per difficulty: Easy 3-5, Medium 6-9, Hard 10-14, Extreme 15-20.
 const Map<BsDifficulty, (int, int)> _colorRange = {
@@ -39,13 +43,13 @@ const int _kFullColorsAt = 70;
 /// [_kFullColorsAt] levels from the tier's minimum to its maximum.
 int colorsForLevel(BsDifficulty d, int level) {
   final (lo, hi) = _colorRange[d]!;
-  final l = level.clamp(1, kBsLevelCount) - 1;
+  final l = level.clamp(1, kBsRampLevels) - 1;
   return min(hi, lo + l * (hi - lo + 1) ~/ _kFullColorsAt);
 }
 
 /// Number of reverse moves used to scramble a level: grows with both the
 /// number of colours and the level, so difficulty keeps rising to level 100.
-int scrambleSteps(BsDifficulty d, int level) => 80 + colorsForLevel(d, level) * 50 + level.clamp(1, kBsLevelCount) * 4;
+int scrambleSteps(BsDifficulty d, int level) => 80 + colorsForLevel(d, level) * 50 + level.clamp(1, kBsRampLevels) * 4;
 
 /// Number of empty tubes for a level.
 /// Extreme starts with two spare tubes, then drops to a single one.

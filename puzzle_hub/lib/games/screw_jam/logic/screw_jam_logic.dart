@@ -26,7 +26,11 @@ enum SjTier {
 }
 
 /// Levels per tier.
-const kSjLevels = 100;
+const kSjLevels = 300;
+
+/// Difficulty rises over the first 100 levels; levels 101-300 stay at the top
+/// difficulty with new boards (levels 1-100 are unchanged).
+const kSjRampLevels = 100;
 
 /// Screws per toolbox.
 const kSjBoxSize = 3;
@@ -87,8 +91,8 @@ SjTierSpec sjSpec(SjTier t) => switch (t) {
     };
 
 int _lerp(int a, int b, int level) {
-  final l = level.clamp(1, kSjLevels);
-  return a + ((b - a) * (l - 1) / (kSjLevels - 1)).round();
+  final l = level.clamp(1, kSjRampLevels);
+  return a + ((b - a) * (l - 1) / (kSjRampLevels - 1)).round();
 }
 
 int sjPlatesFor(SjTier t, int level) => _lerp(sjSpec(t).minPlates, sjSpec(t).maxPlates, level);
