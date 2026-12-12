@@ -49,13 +49,16 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(const MaterialApp(home: FourRowScreen()));
     await t.tap(find.byKey(const ValueKey('fr_friends')));
-    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 1));
     for (final c in [3, 4, 3, 4, 3, 4, 3]) {
       await t.tap(find.byKey(ValueKey('fr_col_$c')));
       await t.pump(const Duration(milliseconds: 400));
     }
     await t.pump(const Duration(seconds: 2));
-    expect(find.text('Red wins!'), findsWidgets);
+    // The result dialog covers the board; read the status line behind it.
+    expect(t.widget<Text>(find.byKey(const ValueKey('fr_status'), skipOffstage: false)).data, 'Red wins!');
     expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 10));
   });
 }

@@ -44,6 +44,8 @@ class ReleaseStage {
   /// Applies the cached config, then (when online) the fresh one. Call once
   /// at startup after Firebase is ready and before anything reads [games].
   static Future<void> load() async {
+    // Test builds on our own phones keep their own STAGE (to see everything).
+    if (const bool.fromEnvironment('TEST_ADS')) return;
     _apply(_cached());
     if (!CloudService.available) return;
     try {

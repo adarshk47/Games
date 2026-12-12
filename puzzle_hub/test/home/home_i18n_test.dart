@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:puzzle_hub/core/account/auth_screens.dart';
 import 'package:puzzle_hub/core/i18n/i18n.dart';
 import 'package:puzzle_hub/core/i18n/strings/account.dart';
+import 'package:puzzle_hub/core/i18n/strings/all.dart';
 import 'package:puzzle_hub/core/i18n/strings/home.dart';
 import 'package:puzzle_hub/core/rewards.dart';
 import 'package:puzzle_hub/core/storage.dart';
@@ -48,8 +49,8 @@ void main() {
 
   test('every registry game has a localized title and subtitle', () {
     for (final g in allGames) {
-      expect(homeStrings, contains('game.${g.id}.title'));
-      expect(homeStrings, contains('game.${g.id}.subtitle'));
+      expect(allStrings, contains('game.${g.id}.title'));
+      expect(allStrings, contains('game.${g.id}.subtitle'));
     }
     I18n.lang.value = AppLang.hi;
     final sudoku = allGames.firstWhere((g) => g.id == 'sudoku');

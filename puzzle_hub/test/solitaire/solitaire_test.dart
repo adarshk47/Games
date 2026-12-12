@@ -62,11 +62,13 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(const MaterialApp(home: SolitaireScreen()));
     await t.tap(find.byKey(const ValueKey('sol_tier_easy')));
-    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 1));
     await t.tap(find.byKey(const ValueKey('sol_stock')));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const ValueKey('sol_waste_top')), findsOneWidget);
     expect(find.text('1 moves'), findsOneWidget);
     expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 10));
   });
 }

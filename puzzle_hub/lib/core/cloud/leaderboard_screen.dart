@@ -97,9 +97,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   Future<int>? _offline;
 
   Future<LeaderboardPage> _fetch(Board b, LeaderboardScope scope) async {
-    // Push our own latest scores in the background (never block the screen on
-    // writes), then read with a timeout so a stuck request shows Retry.
+    // Send our own value for this board first (a new player shows up with 0
+    // on the very first look), at most a few seconds; the rest of the boards
+    // follow in the background. Then read with a timeout so a stuck request
+    // shows Retry.
     if (CloudAuth.I.user.value != null) {
+      try {
+        await (b.gameId == null
+                ? LeaderboardService.I.submitTotalStars()
+                : LeaderboardService.I.submit(b, LeaderboardService.localScore(b)))
+            .timeout(const Duration(seconds: 5));
+      } catch (e) {
+        debugPrint('leaderboard own score: $e');
+      }
       unawaited(
         (b.gameId == null
                 ? LeaderboardService.I.submitTotalStars()
