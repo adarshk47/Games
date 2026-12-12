@@ -103,10 +103,19 @@ int get kStage => ReleaseStage.current;
 /// Games newly opened in this stage: shown first on Home with a big card.
 Set<String> get kStageNewGames => kStage == 2
     ? const {'business', 'brain_age'}
-    : (kStage == 3 ? const {'snakes', 'mom_memory'} : const {'dominoes'});
+    : (kStage == 3 ? const {'four_row', 'solitaire', 'nonogram', 'water_pipes'} : const {'dominoes'});
 
 /// Game id → first stage it is playable in (earlier stages: "Coming soon").
-const Map<String, int> kGameStage = {'business': 2, 'brain_age': 2, 'snakes': 3, 'mom_memory': 3};
+const Map<String, int> kGameStage = {
+  'business': 2,
+  'brain_age': 2,
+  'snakes': 3,
+  'mom_memory': 3,
+  'four_row': 3,
+  'solitaire': 3,
+  'nonogram': 3,
+  'water_pipes': 3,
+};
 
 /// Whether game [id] is "Coming soon" right now (Firestore override first).
 bool gameComingSoon(String id) => switch (ReleaseStage.games[id]) {

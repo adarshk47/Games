@@ -22,6 +22,7 @@ import 'maze_escape.dart';
 import 'memory_boost.dart';
 import 'minesweeper.dart';
 import 'mom_memory.dart';
+import 'new_games.dart';
 import 'online.dart';
 import 'screw_jam.dart';
 import 'shop.dart';
@@ -48,6 +49,7 @@ final Map<String, Map<String, String>> allStrings = {
   ...ludoStrings,
   ...focusColorStrings,
   ...game2048Strings,
+  ...newGamesStrings,
   ...howtoStrings,
   ...homeStrings,
   ...onlineStrings,

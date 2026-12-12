@@ -24,6 +24,10 @@ import 'sliding_puzzle/sliding_puzzle_screen.dart';
 import 'snakes/snakes_screen.dart';
 import 'sudoku/sudoku_screen.dart';
 import 'tile_match/tile_match_screen.dart';
+import 'four_row/four_row_screen.dart';
+import 'nonogram/nonogram_screen.dart';
+import 'solitaire/solitaire_screen.dart';
+import 'water_pipes/water_pipes_screen.dart';
 
 /// Games shown in the hub (only those with `enabled: true`).
 /// Test builds can show hidden games too:
@@ -35,9 +39,15 @@ final List<GameInfo> games = [
   // Games opened in this release come first, then the usual order.
   // (Firestore config/app.games can hide a game with 'off'.)
   for (final g in allGames)
-    if ((g.enabled || kShowAllGames) && !gameHidden(g.id) && kStageNewGames.contains(g.id)) g,
+    if ((g.enabled || kShowAllGames) &&
+        !gameHidden(g.id) &&
+        kStageNewGames.contains(g.id))
+      g,
   for (final g in allGames)
-    if ((g.enabled || kShowAllGames) && !gameHidden(g.id) && !kStageNewGames.contains(g.id)) g,
+    if ((g.enabled || kShowAllGames) &&
+        !gameHidden(g.id) &&
+        !kStageNewGames.contains(g.id))
+      g,
 ];
 
 /// Every game that exists in the codebase. To release a hidden game, flip its
@@ -253,17 +263,48 @@ final List<GameInfo> allGames = [
     comingSoon: gameComingSoon('mom_memory'),
     builder: (_) => const MomMemoryScreen(),
   ),
-  // Stage 3: two placeholder cards for games announced later.
-  for (final n in const [1, 2])
-    GameInfo(
-      id: 'soon_$n',
-      title: 'New game',
-      subtitle: 'Coming soon',
-      icon: Icons.card_giftcard_rounded,
-      emoji: n == 1 ? '🎁' : '✨',
-      color: n == 1 ? const Color(0xFF7C5CFF) : const Color(0xFF0EA5E9),
-      enabled: kStage >= 3,
-      comingSoon: true,
-      builder: (_) => const SizedBox.shrink(),
-    ),
+  GameInfo(
+    id: 'four_row',
+    title: '4 in a Row',
+    subtitle: 'Line up four discs – vs computer or a friend',
+    icon: Icons.grid_4x4_rounded,
+    emoji: '🔴',
+    color: const Color(0xFFEF4444),
+    featured: kStageNewGames.contains('four_row'),
+    comingSoon: gameComingSoon('four_row'),
+    builder: (_) => const FourRowScreen(),
+  ),
+  GameInfo(
+    id: 'solitaire',
+    title: 'Solitaire',
+    subtitle: 'Classic card patience – tap to play',
+    icon: Icons.style_rounded,
+    emoji: '🃏',
+    color: const Color(0xFF16A34A),
+    featured: kStageNewGames.contains('solitaire'),
+    comingSoon: gameComingSoon('solitaire'),
+    builder: (_) => const SolitaireScreen(),
+  ),
+  GameInfo(
+    id: 'nonogram',
+    title: 'Nonogram',
+    subtitle: 'Picture logic – number clues, hidden art',
+    icon: Icons.grid_on_rounded,
+    emoji: '🖼️',
+    color: const Color(0xFF8B5CF6),
+    featured: kStageNewGames.contains('nonogram'),
+    comingSoon: gameComingSoon('nonogram'),
+    builder: (_) => const NonogramScreen(),
+  ),
+  GameInfo(
+    id: 'water_pipes',
+    title: 'Water Connect',
+    subtitle: 'Turn the pipes, bring water to every house',
+    icon: Icons.water_drop_rounded,
+    emoji: '💧',
+    color: const Color(0xFF0EA5E9),
+    featured: kStageNewGames.contains('water_pipes'),
+    comingSoon: gameComingSoon('water_pipes'),
+    builder: (_) => const WaterPipesScreen(),
+  ),
 ];
