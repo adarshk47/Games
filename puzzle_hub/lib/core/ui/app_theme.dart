@@ -245,7 +245,7 @@ class AppThemeController {
       accent: Color(0xFFF97316),
       highlight: Color(0xFFFDE68A),
       decor: 'kites',
-      layout: AppLayout.mosaic,
+      layout: AppLayout.galaxy,
     ),
     AppThemeData(
       id: 'tiranga',

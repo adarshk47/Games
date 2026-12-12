@@ -35,7 +35,10 @@ enum AppLayout {
   az,
 
   /// One big tile per category that opens in place (2.7.0+).
-  rooms;
+  rooms,
+
+  /// Game of the day as the sun, other games orbiting as planets (stage 3).
+  galaxy;
 
   /// Layouts added in 2.7.0 ("Coming soon" in earlier releases).
   bool get isNew => index >= AppLayout.bento.index;

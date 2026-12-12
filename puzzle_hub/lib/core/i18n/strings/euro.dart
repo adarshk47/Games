@@ -3,6 +3,7 @@
 
 const Map<String, Map<String, String>> euroStrings = {
   'de': {
+    "home.layout.galaxy": "Galaxie",
     "home.theme.kites": "Makar Sankranti",
     "home.theme.tiranga": "Tag der Republik",
     "home.season.kites": "Fröhliches Makar Sankranti!",
@@ -1450,6 +1451,7 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 Steine gingen zurück aufs Feld",
   },
   'fr': {
+    "home.layout.galaxy": "Galaxie",
     "home.theme.kites": "Makar Sankranti",
     "home.theme.tiranga": "Fête de la République",
     "home.season.kites": "Joyeux Makar Sankranti !",
@@ -2894,6 +2896,7 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 tuiles sont retournées sur le plateau",
   },
   'es': {
+    "home.layout.galaxy": "Galaxia",
     "home.theme.kites": "Makar Sankranti",
     "home.theme.tiranga": "Día de la República",
     "home.season.kites": "¡Feliz Makar Sankranti!",
@@ -4356,6 +4359,7 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 fichas volvieron al tablero",
   },
   'it': {
+    "home.layout.galaxy": "Galassia",
     "home.theme.kites": "Makar Sankranti",
     "home.theme.tiranga": "Festa della Repubblica",
     "home.season.kites": "Buon Makar Sankranti!",

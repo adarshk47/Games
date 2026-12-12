@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../audio.dart';
@@ -712,7 +714,8 @@ class BentoPreviewPainter extends CustomPainter {
   });
   final Color bg0, bg1, accent;
 
-  /// 0 Bento grid, 1 Spotlight card, 2 Journey list, 3 Mosaic, 4 A–Z, 5 Rooms.
+  /// 0 Bento grid, 1 Spotlight card, 2 Journey list, 3 Mosaic, 4 A–Z, 5 Rooms,
+  /// 6 Galaxy.
   final int style;
 
   @override
@@ -809,6 +812,26 @@ class BentoPreviewPainter extends CustomPainter {
         );
         p.color = accent;
         canvas.drawCircle(Offset(s.width - 10, y + 4.5), 4, p);
+      }
+      return;
+    }
+    if (style == 6) {
+      // Sun in the middle, planets on rings.
+      final c = s.center(Offset.zero);
+      final ring = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = Colors.white.withValues(alpha: 0.35);
+      for (var o = 0; o < 3; o++) {
+        canvas.drawCircle(c, s.height * (0.18 + 0.11 * o), ring);
+      }
+      p.color = accent;
+      canvas.drawCircle(c, s.height * 0.12, p);
+      for (var i = 0; i < 7; i++) {
+        final o = i % 3;
+        final a = i * 0.9;
+        p.color = colors[i].withValues(alpha: 0.95);
+        canvas.drawCircle(c + Offset(math.cos(a), math.sin(a)) * s.height * (0.18 + 0.11 * o), 3, p);
       }
       return;
     }

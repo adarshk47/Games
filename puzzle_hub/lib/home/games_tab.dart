@@ -2,6 +2,7 @@ import 'dart:async';
 import 'spotlight_journey_layouts.dart';
 import 'bento_layout.dart';
 import 'more_layouts.dart';
+import 'galaxy_layout.dart';
 import 'theme_styles.dart';
 import '../core/cloud/analytics.dart';
 import 'dart:math' as math;
@@ -156,6 +157,13 @@ class _GamesTabState extends State<GamesTab> {
             header: _Header(onOpenShop: widget.onOpenShop),
             games: games,
             rooms: [for (final (key, emoji, ids) in _shelves) (tr(key), emoji, ids)],
+            onOpen: _open,
+            bottomInset: widget.bottomInset,
+          ),
+        AppLayout.galaxy => GalaxyHome(
+            header: _Header(onOpenShop: widget.onOpenShop),
+            games: games,
+            sun: gameOfTheDay(games),
             onOpen: _open,
             bottomInset: widget.bottomInset,
           ),
