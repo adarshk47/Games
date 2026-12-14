@@ -13,7 +13,6 @@ import '../core/ui/ui.dart';
 import 'games_tab.dart';
 import 'profile_screen.dart';
 import '../core/account/account_service.dart';
-import '../core/game_info.dart';
 import '../games/registry.dart';
 import '../core/shortcuts/game_shortcuts.dart';
 
@@ -127,43 +126,55 @@ class _HomeScreenState extends State<HomeScreen>
     openGame(context, g.first);
   }
 
-  /// Same pick as the Games tab banner: one game per calendar day.
-  GameInfo? get _gameOfDay {
-    final list = [for (final g in games) if (!g.comingSoon) g];
-    if (list.isEmpty) return null;
-    final now = DateTime.now();
-    final day = now.difference(DateTime(now.year)).inDays;
-    return list[day % list.length];
-  }
-
+  /// A short greeting with the player's name, then the home page by itself
+  /// (tap anywhere to close it sooner).
   Future<void> _showWelcome() async {
     if (!mounted) return;
     final a = AccountService.I;
-    // Arrow Maze is the default quick-play game.
-    final arrow = games.where((x) => x.id == 'arrow_maze');
-    final g = arrow.isNotEmpty ? arrow.first : _gameOfDay;
-    await showPremiumDialog(
-      context,
-      emoji: '👋',
-      title: a.justRegistered
-          ? tr('home.welcome_new', {'name': a.name})
-          : tr('home.welcome_back', {'name': a.name}),
-      message: g == null ? null : tr('home.welcome_pick'),
-      dismissible: true,
-      actions: [
-        DialogAction(tr('home.welcome_all_games'), () {}),
-        if (g != null)
-          DialogAction(
-            '${g.emoji ?? '🎮'} ${tr('home.welcome_play_gotd', {'game': g.title})}',
-            () {
-              if (mounted) {
-                openGame(context, g);
-              }
-            },
-            primary: true,
+    final title = a.justRegistered
+        ? tr('home.welcome_new', {'name': a.name})
+        : tr('home.welcome_back', {'name': a.name});
+    final nav = Navigator.of(context);
+    var open = true;
+    unawaited(Future<void>.delayed(const Duration(milliseconds: 1600), () {
+      if (open && mounted) nav.pop();
+    }));
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'welcome',
+      barrierColor: Colors.black45,
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (context, _, _) => Center(
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            key: const ValueKey('welcome_greeting'),
+            margin: const EdgeInsets.symmetric(horizontal: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: Pal.accent(AppThemeController.theme.accent),
+              boxShadow: [BoxShadow(color: AppThemeController.theme.accent.withValues(alpha: 0.5), blurRadius: 24)],
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Text('👋', style: TextStyle(fontSize: 30)),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+              ),
+            ]),
           ),
-      ],
+        ),
+      ),
+      transitionBuilder: (context, anim, _, child) => FadeTransition(
+        opacity: anim,
+        child: ScaleTransition(scale: Tween(begin: 0.9, end: 1.0).animate(anim), child: child),
+      ),
     );
+    open = false;
   }
 
   @override

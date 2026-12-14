@@ -21,7 +21,7 @@ void main() {
 
   test('every tier has 100 levels; extreme is huge with one life and hint', () {
     for (final t in MazeTier.values) {
-      expect(t.count, 100);
+      expect(t.count, 300);
     }
     expect(MazeTier.extreme.lives, 1);
     expect(MazeTier.extreme.hints, 1);
@@ -32,8 +32,9 @@ void main() {
 
   for (final tier in MazeTier.values) {
     test('${tier.key}: all levels solvable, deterministic, dense, packed', () {
-      var lo = 1.0, sum = 0.0, minBlocked = 1.0, minDepth = 999, minN = 999;
-      for (var l = 1; l <= tier.count; l++) {
+      var lo = 1.0, sum = 0.0, minBlocked = 1.0, minDepth = 999, minN = 999, checked = 0;
+      // Levels 1-100 all, then every 10th of 101-300 (same generator, top size).
+      for (final l in [for (var i = 1; i <= ArrowMazeLevels.rampLevels; i++) i, for (var i = 110; i <= tier.count; i += 10) i]) {
         final b = ArrowMazeLevels.generate(tier, l);
         final sp = ArrowMazeLevels.spec(tier, l);
         expect(b.rows <= sp.rows * 1.5 + 1 && b.cols <= sp.cols * 1.5 + 1, isTrue);
@@ -61,6 +62,7 @@ void main() {
         final st = b.stats();
         lo = b.density < lo ? b.density : lo;
         sum += b.density;
+        checked++;
         if (st.blockedFraction < minBlocked) minBlocked = st.blockedFraction;
         if (st.depth < minDepth) minDepth = st.depth;
         if (b.snakes.length < minN) minN = b.snakes.length;
@@ -78,7 +80,7 @@ void main() {
       }
       // ignore: avoid_print
       print('${tier.key}: density min=${lo.toStringAsFixed(3)} '
-          'avg=${(sum / tier.count).toStringAsFixed(3)} '
+          'avg=${(sum / checked).toStringAsFixed(3)} '
           'blocked>=${minBlocked.toStringAsFixed(2)} depth>=$minDepth '
           'arrows>=$minN');
     }, timeout: const Timeout(Duration(minutes: 5)));

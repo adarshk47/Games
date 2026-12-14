@@ -20,7 +20,8 @@ class _PremiumCardState extends State<PremiumCard> {
   void initState() {
     super.initState();
     _iap.products.addListener(_refresh);
-    _iap.granted.addListener(_onGranted);
+    _iap.granted.addListener(_refresh);
+    _iap.thanks.addListener(_onThanks);
     _iap.error.addListener(_onError);
     _iap.start();
   }
@@ -28,7 +29,8 @@ class _PremiumCardState extends State<PremiumCard> {
   @override
   void dispose() {
     _iap.products.removeListener(_refresh);
-    _iap.granted.removeListener(_onGranted);
+    _iap.granted.removeListener(_refresh);
+    _iap.thanks.removeListener(_onThanks);
     _iap.error.removeListener(_onError);
     super.dispose();
   }
@@ -37,7 +39,8 @@ class _PremiumCardState extends State<PremiumCard> {
     if (mounted) setState(() {});
   }
 
-  void _onGranted() {
+  /// Thank-you after a new purchase only (never on restores at app start).
+  void _onThanks() {
     if (!mounted) return;
     setState(() {});
     showPremiumDialog(

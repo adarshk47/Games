@@ -85,11 +85,11 @@ class AdsService {
   static bool _showing = false;
   static Completer<void>? _rewardedLoaded;
 
-  /// Remote switch (Firestore `config/app.ads`): 'unity' (default), 'admob'
+  /// Remote switch (Firestore `config/app.ads`): 'admob' (default), 'unity'
   /// or 'off'. Changes the ad network (or turns ads off) for everyone without
   /// an app update; read at app start (cached for offline starts).
   static const _kRemote = 'ads.remote';
-  static String get remoteProvider => Storage.globalString(_kRemote) ?? 'unity';
+  static String get remoteProvider => Storage.globalString(_kRemote) ?? 'admob';
 
   /// True when this session runs on AdMob instead of Unity.
   static bool usingAdmob = false;

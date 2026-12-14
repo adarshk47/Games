@@ -173,10 +173,10 @@ class LevelSpec {
 }
 
 enum MazeTier {
-  easy('Easy', 'easy', 100, 3, 5, 8, 6, 14, 10, 2, 5, 'Small boards, short arrows'),
-  medium('Medium', 'medium', 100, 3, 3, 11, 8, 21, 15, 3, 9, 'Classic tangle'),
-  hard('Hard', 'hard', 100, 2, 2, 16, 11, 26, 17, 3, 14, 'Big, dense, 2 lives'),
-  extreme('Extreme', 'extreme', 100, 1, 1, 20, 14, 30, 20, 4, 22,
+  easy('Easy', 'easy', 300, 3, 5, 8, 6, 14, 10, 2, 5, 'Small boards, short arrows'),
+  medium('Medium', 'medium', 300, 3, 3, 11, 8, 21, 15, 3, 9, 'Classic tangle'),
+  hard('Hard', 'hard', 300, 2, 2, 16, 11, 26, 17, 3, 14, 'Big, dense, 2 lives'),
+  extreme('Extreme', 'extreme', 300, 1, 1, 20, 14, 30, 20, 4, 22,
       'Giant tangles, tons of arrows, one life');
 
   const MazeTier(this.label, this.key, this.count, this.lives, this.hints,
@@ -197,8 +197,12 @@ enum MazeTier {
 }
 
 class ArrowMazeLevels {
+  /// Board size grows over the first 100 levels (unchanged); levels 101-300
+  /// are new boards at the top size.
+  static const rampLevels = 100;
+
   static LevelSpec spec(MazeTier tier, int level) {
-    final t = ((level - 1) / (tier.count - 1)).clamp(0.0, 1.0);
+    final t = ((level - 1) / (rampLevels - 1)).clamp(0.0, 1.0);
     int lerp(int a, int b) => (a + (b - a) * t).round();
     return LevelSpec(lerp(tier.minRows, tier.maxRows),
         lerp(tier.minCols, tier.maxCols), tier.minLen,

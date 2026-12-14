@@ -69,8 +69,12 @@ class IapService {
   /// Products loaded from Play (empty until loaded / when unavailable).
   final ValueNotifier<Map<String, ProductDetails>> products = ValueNotifier(const {});
 
-  /// Fires after a purchase is granted (UI shows a thank-you).
+  /// Fires whenever ad-free status may have changed (UI refreshes).
   final ValueNotifier<int> granted = ValueNotifier(0);
+
+  /// Fires only for a brand-new purchase (UI shows the thank-you once).
+  /// Restores at app start and removals never fire it.
+  final ValueNotifier<int> thanks = ValueNotifier(0);
 
   /// Last purchase error to show, if any.
   final ValueNotifier<String?> error = ValueNotifier(null);
@@ -197,7 +201,7 @@ class IapService {
     for (final p in list) {
       switch (p.status) {
         case PurchaseStatus.purchased:
-          await _grant(p);
+          if (await _grant(p)) thanks.value++;
           unawaited(_log(p));
         case PurchaseStatus.restored:
           await _grant(p);
@@ -217,12 +221,13 @@ class IapService {
     }
   }
 
-  Future<void> _grant(PurchaseDetails p) async {
+  /// Applies a purchase once; true when it was new.
+  Future<bool> _grant(PurchaseDetails p) async {
     final plan = IapPlan.byId(p.productID);
-    if (plan == null) return;
+    if (plan == null) return false;
     // Each purchase is granted once (restores repeat old purchases).
     final key = 'iap.done.${p.purchaseID ?? p.verificationData.serverVerificationData.hashCode}';
-    if (Storage.getBool(key)) return;
+    if (Storage.getBool(key)) return false;
     await Storage.setBool(key, true);
     if (plan.duration == null) {
       await Storage.setBool(_kLifetime, true);
@@ -233,6 +238,7 @@ class IapService {
       await Storage.setInt(_kUntil, base.add(plan.duration!).millisecondsSinceEpoch);
     }
     granted.value++;
+    return true;
   }
 
   /// Writes `purchases/{orderId}` so the developer can see in Firebase who
