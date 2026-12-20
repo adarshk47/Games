@@ -26,6 +26,7 @@ import 'sudoku/sudoku_screen.dart';
 import 'tile_match/tile_match_screen.dart';
 import 'four_row/four_row_screen.dart';
 import 'nonogram/nonogram_screen.dart';
+import 'raja_mantri/raja_mantri_screen.dart';
 import 'solitaire/solitaire_screen.dart';
 import 'water_pipes/water_pipes_screen.dart';
 
@@ -54,6 +55,17 @@ final List<GameInfo> games = [
 /// `enabled` flag to true (and bump the version).
 final List<GameInfo> allGames = [
   // New and popular first.
+  GameInfo(
+    id: 'raja_mantri',
+    title: 'Raja Mantri Chor Sipahi',
+    subtitle: 'Draw a chit, find the thief!',
+    icon: Icons.theater_comedy_rounded,
+    emoji: '👑',
+    color: const Color(0xFFD97706),
+    featured: kStageNewGames.contains('raja_mantri'),
+    comingSoon: gameComingSoon('raja_mantri'),
+    builder: (_) => const RajaMantriScreen(),
+  ),
   GameInfo(
     id: 'ludo',
     title: 'Ludo',

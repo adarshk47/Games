@@ -21,6 +21,10 @@ import 'storage.dart';
 ///   v2From: 'YYYY-MM-DD'   stage 2 from this date (India time)
 ///   v3From: 'YYYY-MM-DD'   stage 3 from this date
 ///   games:  { business: 'on' | 'soon' | 'off', ... }   per-game override
+///   kitesFrom:   'YYYY-MM-DD'   Makar Sankranti theme from this date
+///   tirangaFrom: 'YYYY-MM-DD'   Republic Day theme from this date
+///   theme:  'newyear' | 'kites' | 'tiranga' | ...   this theme right now
+///           (stage 3; players who chose a theme themselves keep it)
 /// The last values are cached, so offline starts look the same. Without any
 /// value the build's STAGE define is used (tests: 3).
 class ReleaseStage {
@@ -35,17 +39,20 @@ class ReleaseStage {
   /// Per-game override from Firestore: 'on', 'soon' or 'off'.
   static Map<String, String> games = const {};
 
+  /// Theme switches from Firestore: `theme`, `kitesFrom`, `tirangaFrom`.
+  static Map<String, String> themes = const {};
+  static const _themeKeys = ['theme', 'kitesFrom', 'tirangaFrom'];
+
   @visibleForTesting
-  static void debugSet(int stage, {Map<String, String> games = const {}}) {
+  static void debugSet(int stage, {Map<String, String> games = const {}, Map<String, String> themes = const {}}) {
     _stage = stage;
+    ReleaseStage.themes = themes;
     ReleaseStage.games = games;
   }
 
   /// Applies the cached config, then (when online) the fresh one. Call once
   /// at startup after Firebase is ready and before anything reads [games].
   static Future<void> load() async {
-    // Test builds on our own phones keep their own STAGE (to see everything).
-    if (const bool.fromEnvironment('TEST_ADS')) return;
     _apply(_cached());
     if (!CloudService.available) return;
     try {
@@ -57,7 +64,7 @@ class ReleaseStage {
       final data = d.data();
       if (data == null) return;
       final keep = <String, Object?>{
-        for (final k in ['stage', 'v2From', 'v3From', 'games'])
+        for (final k in ['stage', 'v2From', 'v3From', 'games', ..._themeKeys])
           if (data[k] != null) k: data[k],
       };
       await Storage.setGlobalString(_kCache, jsonEncode(keep));
@@ -77,6 +84,9 @@ class ReleaseStage {
   }
 
   static void _apply(Map<String, Object?> d, [DateTime? now]) {
+    themes = {for (final k in _themeKeys) if (d[k] is String) k: (d[k]! as String).trim()};
+    // Test builds on our own phones keep their own STAGE (to see everything).
+    if (const bool.fromEnvironment('TEST_ADS')) return;
     _stage = stageFor(d, now ?? DateTime.now());
     final g = d['games'];
     games = g is Map ? {for (final e in g.entries) '${e.key}': '${e.value}'} : const {};
@@ -105,7 +115,7 @@ int get kStage => ReleaseStage.current;
 /// Games newly opened in this stage: shown first on Home with a big card.
 Set<String> get kStageNewGames => kStage == 2
     ? const {'business', 'brain_age'}
-    : (kStage == 3 ? const {'four_row', 'solitaire', 'nonogram', 'water_pipes'} : const {'dominoes'});
+    : (kStage == 3 ? const {'raja_mantri', 'four_row', 'solitaire', 'nonogram', 'water_pipes'} : const {'dominoes'});
 
 /// Game id → first stage it is playable in (earlier stages: "Coming soon").
 const Map<String, int> kGameStage = {
@@ -113,6 +123,7 @@ const Map<String, int> kGameStage = {
   'brain_age': 2,
   'snakes': 3,
   'mom_memory': 3,
+  'raja_mantri': 3,
   'four_row': 3,
   'solitaire': 3,
   'nonogram': 3,

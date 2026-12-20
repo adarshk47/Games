@@ -267,11 +267,34 @@ class AppThemeController {
   static int get defaultIndex => themes.indexWhere((t) => t.id == seasonalId(DateTime.now()));
 
   static String seasonalId(DateTime now) {
-    if (kStage >= 3 && now.month == 1) {
-      if (now.day >= 6 && now.day <= 17) return 'kites';
-      if (now.day >= 18) return 'tiranga';
+    if (kStage < 3) return kStageTheme;
+    final cfg = ReleaseStage.themes;
+    final fixed = cfg['theme'];
+    if (fixed != null && themes.any((t) => t.id == fixed)) return fixed;
+
+    // Usual dates: kites 6 January, tiranga 18 January, both over on
+    // 1 February. `kitesFrom` / `tirangaFrom` in Firestore move them.
+    String? on(DateTime kites, DateTime tiranga) {
+      final end = DateTime(tiranga.month >= 2 ? tiranga.year + 1 : tiranga.year, 2);
+      if (!now.isBefore(end)) return null;
+      if (!now.isBefore(tiranga)) return 'tiranga';
+      return now.isBefore(kites) ? null : 'kites';
     }
-    return kStageTheme;
+
+    final k = DateTime.tryParse(cfg['kitesFrom'] ?? ''), t = DateTime.tryParse(cfg['tirangaFrom'] ?? '');
+    final y = now.year;
+    if (k == null && t == null) return on(DateTime(y, 1, 6), DateTime(y, 1, 18)) ?? kStageTheme;
+    final kites = k ?? DateTime(t!.month > 1 ? t.year + 1 : t.year, 1, 6);
+    var tiranga = t;
+    if (tiranga == null) {
+      tiranga = DateTime(kites.year, 1, 18);
+      if (!tiranga.isAfter(kites)) tiranga = DateTime(kites.year + 1, 1, 18);
+    }
+    final moved = on(kites, tiranga);
+    if (moved != null) return moved;
+    // Dates left over from an earlier year: the usual ones again.
+    final old = !now.isBefore(tiranga);
+    return (old ? on(DateTime(y, 1, 6), DateTime(y, 1, 18)) : null) ?? kStageTheme;
   }
 
   /// Themes that can be picked in this release (see release_stage.dart).

@@ -3,7 +3,7 @@
 class AppInfo {
   AppInfo._();
   static const name = 'Master G';
-  static const version = '3.2.0';
+  static const version = '3.3.0';
   static const copyrightYear = 2026;
   static const brandUrl = 'https://mitrojan.in';
 

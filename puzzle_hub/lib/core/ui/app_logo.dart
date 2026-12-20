@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 /// The "Master G" logo mark for in-app use (splash, lock screen, home header).
 ///
-/// Shows the launcher icon artwork ("Ludo Puzzle": chess king on a
-/// four-colour puzzle piece with a sweeping arrow).
+/// Shows the launcher icon artwork: the "Raja dice" (white dice with a crown
+/// and a curly moustache, drawn by tools/icon/make_icon.py).
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 64});
   final double size;

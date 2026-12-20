@@ -457,7 +457,15 @@ class _BusinessPlayScreenState extends State<BusinessPlayScreen> {
 
   /// The buttons in the middle of the board, small enough for narrow phones.
   Widget _controls(List<Widget> buttons) => Theme(
-        data: Theme.of(context).copyWith(visualDensity: VisualDensity.compact, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
+        data: Theme.of(context).copyWith(
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          // The middle of the board is light, whatever the app theme is.
+          filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(foregroundColor: Colors.white)),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF14532D), disabledForegroundColor: Colors.black38, side: const BorderSide(color: Color(0xFF15803D))),
+          ),
+        ),
         child: Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 4, children: buttons),
       );
 

@@ -150,7 +150,7 @@ void main() {
           'set.theme': '${_themeIndex(theme)}',
         });
         I18n.lang.value = lang;
-        for (final size in const [Size(320, 480), Size(390, 844), Size(320, 3200)]) {
+        for (final size in const [Size(320, 480), Size(390, 844), Size(320, 3600)]) {
           await _pumpHome(t, size);
           expect(t.takeException(), isNull, reason: '$theme $size');
           expect(find.byKey(const ValueKey('festive_layout')), findsOneWidget);
