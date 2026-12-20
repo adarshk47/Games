@@ -444,6 +444,8 @@ class _NavButton extends StatelessWidget {
               child: AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 250),
                 style: TextStyle(
+                  fontFamily: Theme.of(context).textTheme.bodySmall?.fontFamily,
+                  fontFamilyFallback: Theme.of(context).textTheme.bodySmall?.fontFamilyFallback,
                   fontSize: 11,
                   fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
                   color: selected ? Colors.white : Pal.textDim,

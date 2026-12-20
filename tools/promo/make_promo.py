@@ -102,6 +102,8 @@ def video():
     os.makedirs(OUT, exist_ok=True)
     total = sum(dur.values())
     for kind, (w, h, (x, y, sw, sh)) in FORMATS.items():
+        if len(sys.argv) > 2 and kind not in sys.argv[2:]:
+            continue
         # White rounded shape = the visible part of the phone screen.
         mask = os.path.join(WORK, f'mask_{kind}.png')
         from PIL import ImageDraw
