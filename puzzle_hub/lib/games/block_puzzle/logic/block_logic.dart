@@ -108,7 +108,7 @@ class PlaceResult {
 
 /// Pure game state. Grid cells: -1 empty, otherwise colour index.
 class BlockGame {
-  BlockGame(this.tier, {Random? rng}) : rng = rng ?? Random() {
+  BlockGame(this.tier, {Random? rng, this.assist = 0, this.assistUntil = 0}) : rng = rng ?? Random() {
     n = tier.boardSize;
     grid = List.generate(n, (_) => List.filled(n, -1));
     _prefill();
@@ -122,6 +122,17 @@ class BlockGame {
 
   final Tier tier;
   final Random rng;
+
+  /// How often (0..1) a new tray is picked to suit the board (see
+  /// [assistFor]). Drops to a small share once [assistUntil] is passed.
+  double assist = 0;
+  int assistUntil = 0;
+
+  /// The one wild card per game: when nothing fits, the player draws a block
+  /// of their own on the empty cells ([playWild]).
+  bool wildUsed = false;
+  static const maxWildCells = 9;
+  bool get wildReady => !wildUsed && isGameOver && grid.any((row) => row.contains(-1));
   late final int n;
   late List<List<int>> grid;
   List<Piece?> tray = [null, null, null];
@@ -145,6 +156,9 @@ class BlockGame {
         ],
         'score': score,
         'streak': streak,
+        'wild': wildUsed,
+        'assist': assist,
+        'until': assistUntil,
       };
 
   /// Rebuilds a game from [toJson]; null if the data does not fit [tier].
@@ -162,6 +176,9 @@ class BlockGame {
       ];
       g.score = j['score'] as int;
       g.streak = j['streak'] as int;
+      g.wildUsed = j['wild'] as bool? ?? false;
+      g.assist = (j['assist'] as num?)?.toDouble() ?? 0;
+      g.assistUntil = j['until'] as int? ?? 0;
       if (g.tray.every((p) => p == null)) g.refill();
       g.over = g.isGameOver;
       return g;
@@ -268,8 +285,56 @@ class BlockGame {
     return Piece(pool[i], rng.nextInt(8));
   }
 
+  /// How much to help, from the player's last scores (newest last) and best:
+  /// a little always, more after a run of weak games, and every fourth game
+  /// is a generous one that can reach a new high score.
+  static double assistFor(List<int> recent, int best, int gamesPlayed) {
+    if (gamesPlayed % 4 == 3) return 0.85;
+    if (best <= 0 || gamesPlayed < 3) return 0.6; // new players
+    final last = recent.length > 3 ? recent.sublist(recent.length - 3) : recent;
+    final weak = last.length == 3 && last.every((x) => x < best * 0.5);
+    return weak ? 0.65 : 0.3;
+  }
+
+  double get _help => assistUntil > 0 && score > assistUntil ? assist * 0.25 : assist;
+
+  /// How well three pieces suit the board: plays them greedily on a copy and
+  /// counts the ones that fit and the lines they clear.
+  int _trayValue(List<Piece> pieces) {
+    final sim = BlockGame.custom(tier, [for (final row in grid) List<int>.of(row)], rng: rng);
+    sim.tray = List<Piece?>.of(pieces);
+    var value = 0;
+    for (var k = 0; k < pieces.length; k++) {
+      final best = sim.bestPlacement();
+      if (best == null) break;
+      final p = sim.tray[best.$1]!;
+      sim.tray[best.$1] = null;
+      value += 100 + 40 * sim._drop([for (final (dr, dc) in p.cells) (best.$2 + dr, best.$3 + dc)], p.color).lines + p.size;
+    }
+    return value;
+  }
+
+  /// The best of a few random trays for the current board.
+  List<Piece?> _helpfulTray() {
+    List<Piece>? best;
+    var bestValue = -1;
+    for (var k = 0; k < 8; k++) {
+      final t = [_pick(), _pick(), _pick()];
+      final v = _trayValue(t);
+      if (v > bestValue) {
+        bestValue = v;
+        best = t;
+      }
+    }
+    return List<Piece?>.of(best!);
+  }
+
   /// Fills the tray with 3 new pieces. Easy guarantees at least one fits.
   void refill() {
+    if (_help > 0 && rng.nextDouble() < _help) {
+      tray = _helpfulTray();
+      if (tray.whereType<Piece>().any(fitsAnywhere)) return;
+    }
     for (var attempt = 0; attempt < 60; attempt++) {
       tray = [_pick(), _pick(), _pick()];
       if (!tier.guarantee || tray.whereType<Piece>().any(fitsAnywhere)) return;
@@ -284,11 +349,48 @@ class BlockGame {
     if (p == null || over || !canPlace(p, r, c)) return null;
     _undo.add(([for (final row in grid) List<int>.from(row)], List<Piece?>.from(tray), score, streak));
     if (_undo.length > maxUndo) _undo.removeAt(0);
-    for (final (dr, dc) in p.cells) {
-      grid[r + dr][c + dc] = p.color;
-    }
     tray[slot] = null;
+    final res = _drop([for (final (dr, dc) in p.cells) (r + dr, c + dc)], p.color);
+    if (tray.every((e) => e == null)) refill();
+    if (isGameOver) over = true;
+    return res;
+  }
 
+  /// Whether [cell] can be added to the wild stroke [drawn]: empty, touching
+  /// the stroke and within [maxWildCells].
+  bool canDrawWild(List<(int, int)> drawn, (int, int) cell) {
+    final (r, c) = cell;
+    if (r < 0 || c < 0 || r >= n || c >= n || grid[r][c] != -1) return false;
+    if (drawn.contains(cell) || drawn.length >= maxWildCells) return false;
+    return drawn.isEmpty || drawn.any((d) => (d.$1 - r).abs() + (d.$2 - c).abs() == 1);
+  }
+
+  /// Plays the wild card: the drawn cells become a block where they are. If
+  /// the waiting blocks still do not fit, they are swapped for ones that do.
+  PlaceResult? playWild(List<(int, int)> cells) {
+    if (wildUsed || cells.isEmpty) return null;
+    final ok = <(int, int)>[];
+    for (final c in cells) {
+      if (!canDrawWild(ok, c)) return null;
+      ok.add(c);
+    }
+    wildUsed = true;
+    over = false;
+    _undo.clear(); // going back would return to the stuck board
+    final res = _drop(ok, rng.nextInt(8));
+    if (isGameOver) {
+      tray = _helpfulTray();
+      if (isGameOver) tray[0] = Piece(const [(0, 0)], rng.nextInt(8));
+    }
+    if (isGameOver) over = true;
+    return res;
+  }
+
+  /// Puts a block on [cells], clears full lines and scores it.
+  PlaceResult _drop(List<(int, int)> cells, int color) {
+    for (final (r, c) in cells) {
+      grid[r][c] = color;
+    }
     final rows = [for (var i = 0; i < n; i++) if (grid[i].every((v) => v != -1)) i];
     final cols = [
       for (var j = 0; j < n; j++)
@@ -311,10 +413,8 @@ class BlockGame {
     }
     final lines = rows.length + cols.length;
     streak = lines > 0 ? streak + 1 : 0;
-    final gained = scoreFor(p.size, lines, streak);
+    final gained = scoreFor(cells.length, lines, streak);
     score += gained;
-    if (tray.every((e) => e == null)) refill();
-    if (isGameOver) over = true;
     return PlaceResult(rows, cols, cleared, gained, streak);
   }
 

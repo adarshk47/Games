@@ -20,6 +20,11 @@ const _milestones = [500, 1000, 2500];
 String _bestKey(Tier t) => 'block.${t.name}.best';
 String _saveKey(Tier t) => 'block.${t.name}.save';
 
+/// Last scores (newest last) and games played: they set how helpful the next
+/// game's blocks are (BlockGame.assistFor).
+String _recentKey(Tier t) => 'block.${t.name}.recent';
+String _gamesKey(Tier t) => 'block.${t.name}.games';
+
 String _tierLabel(Tier t) => tr('common.tier.${t.name}');
 
 /// Block Puzzle: tier select, then the game.
@@ -220,6 +225,11 @@ class _BlockGameViewState extends State<_BlockGameView> {
   bool _ended = false;
   bool _retryUsed = false;
 
+  /// Wild card: the player is drawing a block of their own on the board.
+  bool _wild = false;
+  final List<(int, int)> _stroke = [];
+  Offset? _strokeAt;
+
   int? _dragSlot;
   Offset _finger = Offset.zero;
   (int, int)? _anchor;
@@ -257,7 +267,7 @@ class _BlockGameViewState extends State<_BlockGameView> {
 
   /// Saves the running game so it can be continued later.
   void _save() {
-    if (_ended || _g.over) {
+    if (_ended || (_g.over && !_g.wildReady)) {
       Storage.remove(_saveKey(_tier));
     } else {
       Storage.setString(_saveKey(_tier), jsonEncode(_g.toJson()));
@@ -272,7 +282,7 @@ class _BlockGameViewState extends State<_BlockGameView> {
     try {
       g = BlockGame.fromJson(_tier, jsonDecode(raw) as Map<String, dynamic>);
     } catch (_) {}
-    if (g == null || g.over) return false;
+    if (g == null || (g.over && !g.wildReady)) return false;
     _g = g;
     for (final m in _milestones) {
       if (g.score >= m) _paid.add(m);
@@ -291,8 +301,17 @@ class _BlockGameViewState extends State<_BlockGameView> {
     }
     _timers.clear();
     _paid.clear();
-    if (!resume || !_resume()) _g = BlockGame(_tier);
     _best = Storage.getInt(_bestKey(_tier));
+    if (!resume || !_resume()) {
+      _g = BlockGame(
+        _tier,
+        assist: BlockGame.assistFor(_recent(), _best, Storage.getInt(_gamesKey(_tier))),
+        assistUntil: _best > 0 ? _best : _milestones.first,
+      );
+    }
+    _wild = _g.wildReady;
+    _stroke.clear();
+    _strokeAt = null;
     _flashes.clear();
     _pops.clear();
     _ended = false;
@@ -301,9 +320,13 @@ class _BlockGameViewState extends State<_BlockGameView> {
     _anchor = null;
   }
 
+  List<int> _recent() => [
+        for (final x in (Storage.getString(_recentKey(_tier)) ?? '').split(',')) ?int.tryParse(x),
+      ];
+
   /// One ad → the best place for one of the tray blocks, shown in gold.
   Future<void> _showHint() async {
-    if (_ended || _dragSlot != null) return;
+    if (_ended || _wild || _dragSlot != null) return;
     final h = _g.bestPlacement();
     if (h == null) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('hint.none'))));
@@ -317,7 +340,7 @@ class _BlockGameViewState extends State<_BlockGameView> {
 
   /// Back 1-3 placements: one ad (or 10 coins) per step.
   Future<void> _undo() async {
-    if (_ended || _g.undoDepth == 0 || _dragSlot != null) return;
+    if (_ended || _wild || _g.undoDepth == 0 || _dragSlot != null) return;
     final steps = await UndoOffer.ask(context, available: _g.undoDepth);
     if (!mounted || steps == 0 || _ended) return;
     setState(() {
@@ -337,7 +360,7 @@ class _BlockGameViewState extends State<_BlockGameView> {
   }
 
   void _start(int slot, Offset global) {
-    if (_ended || _g.tray[slot] == null || _dragSlot != null) return;
+    if (_ended || _wild || _g.tray[slot] == null || _dragSlot != null) return;
     AppAudio.haptic();
     setState(() {
       _dragSlot = slot;
@@ -390,6 +413,12 @@ class _BlockGameViewState extends State<_BlockGameView> {
     final p = _g.tray[slot]!;
     final res = _g.place(slot, r, c);
     if (res == null) return;
+    _afterPlace(res, r + p.h / 2, c + p.w / 2);
+  }
+
+  /// Sounds, flashes, score pops and records after a block landed with its
+  /// middle at ([mr], [mc]).
+  void _afterPlace(PlaceResult res, double mr, double mc) {
     AppAudio.haptic(res.lines > 0);
     final combo = res.lines >= 2 || res.streak >= 2;
     AppAudio.play(res.lines == 0 ? Sound.pop : (combo ? Sound.coin : Sound.success));
@@ -397,12 +426,12 @@ class _BlockGameViewState extends State<_BlockGameView> {
     final o = _boardOrigin();
     final stackO = (_stackKey.currentContext?.findRenderObject() as RenderBox?)?.localToGlobal(Offset.zero);
     final base = (o != null && stackO != null) ? o - stackO : Offset.zero;
-    final px = base.dx + _pad + (c + p.w / 2) * _boardCell;
-    final py = base.dy + _pad + (r + p.h / 2) * _boardCell;
+    final px = base.dx + _pad + mc * _boardCell;
+    final py = base.dy + _pad + mr * _boardCell;
 
     setState(() {
       if (res.lines > 0) {
-        final fl = res.cleared.map((e) => _Flash(e.$1, e.$2, e.$3, ((e.$1 - r).abs() + (e.$2 - c).abs()) * 18)).toList();
+        final fl = res.cleared.map((e) => _Flash(e.$1, e.$2, e.$3, ((e.$1 + 0.5 - mr).abs() + (e.$2 + 0.5 - mc).abs()).round() * 18)).toList();
         _flashes.addAll(fl);
         _later(900.ms, () => setState(() => _flashes.removeWhere(fl.contains)));
       }
@@ -430,8 +459,97 @@ class _BlockGameViewState extends State<_BlockGameView> {
     if (_g.over) _onNoMoves();
   }
 
-  /// No block fits: one more chance per game (ad → one step back).
+  // ---- wild card
+
+  /// Adds the cells between the last and the current finger position.
+  void _draw(Offset local) {
+    final from = _strokeAt ?? local;
+    _strokeAt = local;
+    final steps = ((local - from).distance / (_boardCell / 3)).ceil().clamp(1, 60);
+    var added = false;
+    for (var i = 1; i <= steps; i++) {
+      final at = Offset.lerp(from, local, i / steps)!;
+      final cell = (((at.dy - _pad) / _boardCell).floor(), ((at.dx - _pad) / _boardCell).floor());
+      if (_g.canDrawWild(_stroke, cell)) {
+        _stroke.add(cell);
+        added = true;
+      }
+    }
+    if (added) {
+      AppAudio.play(Sound.tap);
+      AppAudio.haptic();
+      setState(() {});
+    }
+  }
+
+  /// Finger lifted: the stroke becomes a block. A single cell is taken as a
+  /// slip of the finger while the stroke could still have grown.
+  void _drawEnd() {
+    final cells = List.of(_stroke);
+    _strokeAt = null;
+    if (cells.isEmpty) return;
+    final (r, c) = cells.first;
+    final slip = cells.length == 1 && [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)].any((x) => _g.canDrawWild(cells, x));
+    setState(_stroke.clear);
+    if (slip) return;
+    final res = _g.playWild(cells);
+    if (res == null) return;
+    setState(() => _wild = false);
+    _afterPlace(
+      res,
+      cells.map((x) => x.$1).reduce((a, b) => a + b) / cells.length + 0.5,
+      cells.map((x) => x.$2).reduce((a, b) => a + b) / cells.length + 0.5,
+    );
+  }
+
+  void _skipWild() {
+    setState(() {
+      _wild = false;
+      _stroke.clear();
+      _g.wildUsed = true;
+    });
+    _onNoMoves();
+  }
+
+  /// Shown in place of the blocks while the wild card is open.
+  Widget _wildPanel() => GlassCard(
+        key: const ValueKey('bp_wild'),
+        blur: 0,
+        glow: Pal.gold,
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+        child: Row(children: [
+          const Text('🃏', style: TextStyle(fontSize: 34)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${tr('block_puzzle.wild')}  ${_stroke.length}/${BlockGame.maxWildCells}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Pal.gold, fontSize: 17, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 2),
+              Flexible(
+                child: Text(tr('block_puzzle.wild_text', {'n': BlockGame.maxWildCells}),
+                    maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Pal.text, fontSize: 13, height: 1.25)),
+              ),
+            ]),
+          ),
+          IconButton(
+            key: const ValueKey('bp_wild_skip'),
+            tooltip: tr('common.close'),
+            onPressed: _skipWild,
+            icon: const Icon(Icons.close_rounded, color: Pal.textDim),
+          ),
+        ]),
+      ).animate().fadeIn(duration: 250.ms).slideY(begin: 0.2, end: 0);
+
+  /// No block fits: first the wild card, then one more chance per game (ad →
+  /// one step back).
   Future<void> _onNoMoves() async {
+    if (_g.wildReady) {
+      AppAudio.play(Sound.unlock);
+      setState(() => _wild = true);
+      _save();
+      return;
+    }
     if (!_retryUsed && _g.undoDepth > 0) {
       _retryUsed = true;
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -456,6 +574,9 @@ class _BlockGameViewState extends State<_BlockGameView> {
     _ended = true;
     Storage.remove(_saveKey(_tier));
     Storage.setBest(_bestKey(_tier), _g.score);
+    final recent = [..._recent(), _g.score];
+    Storage.setString(_recentKey(_tier), recent.skip(recent.length > 5 ? recent.length - 5 : 0).join(','));
+    Storage.setInt(_gamesKey(_tier), Storage.getInt(_gamesKey(_tier)) + 1);
     Rewards.onGameEnd('block_puzzle', score: _g.score, won: _g.score >= _tier.winScore, tier: _tier.name);
     AppAudio.play(Sound.fail);
     _later(700.ms, () {
@@ -487,12 +608,12 @@ class _BlockGameViewState extends State<_BlockGameView> {
         BarAction(
           icon: Icons.lightbulb_rounded,
           tooltip: tr('common.hint'),
-          onTap: _ended ? null : _showHint,
+          onTap: _ended || _wild ? null : _showHint,
         ),
         BarAction(
           icon: Icons.undo_rounded,
           tooltip: tr('common.undo'),
-          onTap: _ended || _g.undoDepth == 0 ? null : _undo,
+          onTap: _ended || _wild || _g.undoDepth == 0 ? null : _undo,
         ),
         BarAction(icon: Icons.refresh_rounded, tooltip: tr('common.restart'), onTap: () => setState(_restart)),
       ],
@@ -507,13 +628,25 @@ class _BlockGameViewState extends State<_BlockGameView> {
         return Stack(key: _stackKey, clipBehavior: Clip.none, children: [
           Column(children: [
             SizedBox(height: statsH, child: _stats()),
-            Center(child: _board(side)),
+            Center(
+              child: Listener(
+                key: const ValueKey('bp_board'),
+                onPointerDown: _wild ? (e) => _draw(e.localPosition) : null,
+                onPointerMove: _wild ? (e) => _draw(e.localPosition) : null,
+                onPointerUp: _wild ? (_) => _drawEnd() : null,
+                onPointerCancel: _wild ? (_) => setState(() {
+                  _stroke.clear();
+                  _strokeAt = null;
+                }) : null,
+                child: _board(side),
+              ),
+            ),
             const Spacer(),
             SizedBox(
               height: trayH,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(children: [
+                child: _wild ? _wildPanel() : Row(children: [
                   for (var i = 0; i < 3; i++) SizedBox(width: slotW, child: _slot(i, trayCell)),
                 ]),
               ),
@@ -571,6 +704,12 @@ class _BlockGameViewState extends State<_BlockGameView> {
       }
     }
 
+    if (_wild) {
+      for (final (r, c) in _stroke) {
+        hintCells.add(r * n + c);
+      }
+    }
+
     return Container(
       key: _boardKey,
       width: side,
@@ -582,7 +721,7 @@ class _BlockGameViewState extends State<_BlockGameView> {
           end: Alignment.bottomRight,
           colors: [Colors.white.withValues(alpha: 0.14), Colors.white.withValues(alpha: 0.05)],
         ),
-        border: Border.all(color: Pal.glassBorder),
+        border: Border.all(color: _wild ? Pal.gold : Pal.glassBorder, width: _wild ? 2 : 1),
         boxShadow: [BoxShadow(color: _tint.withValues(alpha: 0.18), blurRadius: 30, spreadRadius: -6)],
       ),
       child: Stack(children: [

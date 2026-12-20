@@ -3,6 +3,8 @@
 
 const Map<String, Map<String, String>> euroStrings = {
   'de': {
+    "block_puzzle.wild": "Joker!",
+    "block_puzzle.wild_text": "Zeichne deinen eigenen Block auf freie Felder, ohne den Finger abzuheben (bis zu {n} Felder).",
     "game.four_row.title": "4 gewinnt",
     "game.four_row.subtitle": "Vier in einer Reihe – gegen Computer oder Freund",
     "game.solitaire.title": "Solitär",
@@ -1504,6 +1506,8 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 Steine gingen zurück aufs Feld",
   },
   'fr': {
+    "block_puzzle.wild": "Joker !",
+    "block_puzzle.wild_text": "Dessine ton propre bloc sur les cases vides sans lever le doigt (jusqu’à {n} cases).",
     "game.four_row.title": "4 à la suite",
     "game.four_row.subtitle": "Aligne quatre jetons – contre l’ordi ou un ami",
     "game.solitaire.title": "Solitaire",
@@ -3002,6 +3006,8 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 tuiles sont retournées sur le plateau",
   },
   'es': {
+    "block_puzzle.wild": "¡Comodín!",
+    "block_puzzle.wild_text": "Dibuja tu propio bloque en las casillas vacías sin levantar el dedo (hasta {n} casillas).",
     "game.four_row.title": "4 en raya",
     "game.four_row.subtitle": "Alinea cuatro fichas: contra el ordenador o un amigo",
     "game.solitaire.title": "Solitario",
@@ -4518,6 +4524,8 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 fichas volvieron al tablero",
   },
   'it': {
+    "block_puzzle.wild": "Jolly!",
+    "block_puzzle.wild_text": "Disegna il tuo blocco sulle caselle vuote senza staccare il dito (fino a {n} caselle).",
     "game.four_row.title": "Forza 4",
     "game.four_row.subtitle": "Allinea quattro gettoni – contro il computer o un amico",
     "game.solitaire.title": "Solitario",
