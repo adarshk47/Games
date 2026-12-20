@@ -6,7 +6,7 @@
 - **Brain Age**: Daily Check (5 tests, new mix every day) and 3 new tests (12 in all).
 - **Block Puzzle**: help that follows the player, wild card.
 - **Weekly scorecard**: Leaderboard → This week (and on the Profile page). Points: game 2, win 10, star 3, each day played 20. Replaying a finished level gives only the 2. A new week starts every Monday 00:00 India time; last week's winner is shown. **Publish the new Firestore rules first** (`firestore_rules.txt`), otherwise nobody appears on the weekly board (the player's own card works without them).
-- **New default home ("Fresh")**: one big game, four quick games (the player's latest, or popular ones), game of the day and this week's points on the first screen; all 27 games below, in one panel per category. Every player is moved to it once; Settings still has the other layouts. A season now changes the colours only. Themes that come with their own home (New Year, Galaxy …) still bring it when the player picks them by hand.
+- **New default home ("Mountain")**: the first screen is a snowy peak with Raja Mantri on the summit, birds flying below it, the game played last (or the game of the day) and this week's points. All 27 games follow along a trail down the mountain: rock, forest, meadow, lake – one part per category. Every player is moved to it once; Settings still has the other layouts. A season now changes colours and decoration only. Themes that come with their own home (New Year, Galaxy …) still bring it when the player picks them by hand.
 - **New app icon**, theme dates from Firestore.
 
 ## Theme from Firestore (`config` → `app`)

@@ -35,10 +35,9 @@ class ThemeStyle {
     );
   }
 
-  /// Seasonal greeting banner, or null for themes without one.
-  static Widget? greeting() {
+  static (String?, String?, String?, List<Color>?) _season() {
     final now = DateTime.now();
-    final (emoji, title, sub, colors) = switch (decor) {
+    return switch (decor) {
       'christmas' => ('🎄', tr('home.season.christmas'), tr('home.season.christmas_sub'), const [Color(0xFFB91C1C), Color(0xFF14532D)]),
       'newyear' => (
           '🎆',
@@ -51,6 +50,17 @@ class ThemeStyle {
       'tiranga' => ('🇮🇳', tr('home.season.tiranga'), tr('home.season.tiranga_sub'), const [Color(0xFFFF9933), Color(0xFF138808)]),
       _ => (null, null, null, null),
     };
+  }
+
+  /// The season's greeting as one short line ("🎆 Happy New Year 2027!").
+  static String? greetingLine() {
+    final (emoji, title, _, _) = _season();
+    return emoji == null ? null : '$emoji $title';
+  }
+
+  /// Seasonal greeting banner, or null for themes without one.
+  static Widget? greeting() {
+    final (emoji, title, sub, colors) = _season();
     if (emoji == null) return null;
     return Container(
       key: const ValueKey('theme_greeting'),

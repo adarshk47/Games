@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'spotlight_journey_layouts.dart';
 import 'bento_layout.dart';
-import 'fresh_layout.dart';
+import 'mountain_layout.dart';
 import 'more_layouts.dart';
 import 'galaxy_layout.dart';
 import 'theme_styles.dart';
@@ -121,7 +121,7 @@ class _GamesTabState extends State<GamesTab> {
     return ValueListenableBuilder<AppLayout>(
       valueListenable: AppLayoutController.current,
       builder: (context, layout, _) => switch (layout) {
-        AppLayout.fresh => _buildFresh(context),
+        AppLayout.mountain => _buildMountain(context),
         AppLayout.arcade => _buildArcade(context),
         AppLayout.classic => _buildClassic(context),
         AppLayout.festive => _buildFestive(context),
@@ -307,22 +307,19 @@ class _GamesTabState extends State<GamesTab> {
     );
   }
 
-  /// Default home: a few games first, all the others below by category.
-  Widget _buildFresh(BuildContext context) => ValueListenableBuilder<List<String>>(
-        valueListenable: GameStats.top,
-        builder: (context, top, _) => FreshHome(
-          header: _Header(onOpenShop: widget.onOpenShop),
-          games: games,
-          gameOfDay: gameOfTheDay(games),
-          popular: top,
-          categories: [
-            // The single calm game sits with the brain games.
-            for (final (key, emoji, ids) in _shelves)
-              if (key != 'home.shelf.calm') (tr(key), emoji, [...ids, if (key == 'home.shelf.brain') 'mom_memory']),
-          ],
-          onOpen: _open,
-          bottomInset: widget.bottomInset,
-        ),
+  /// Default home: the peak with the top game, then every game along the
+  /// trail down the mountain.
+  Widget _buildMountain(BuildContext context) => MountainHome(
+        header: _Header(onOpenShop: widget.onOpenShop),
+        games: games,
+        gameOfDay: gameOfTheDay(games),
+        categories: [
+          // The single calm game sits with the brain games.
+          for (final (key, emoji, ids) in _shelves)
+            if (key != 'home.shelf.calm') (tr(key), emoji, [...ids, if (key == 'home.shelf.brain') 'mom_memory']),
+        ],
+        onOpen: _open,
+        bottomInset: widget.bottomInset,
       );
 
   Widget _buildArcade(BuildContext context) => ValueListenableBuilder<List<String>>(

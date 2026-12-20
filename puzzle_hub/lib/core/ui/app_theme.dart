@@ -25,7 +25,7 @@ class AppThemeData {
     this.price = 0,
     this.festive = false,
     this.decor,
-    this.layout = AppLayout.fresh,
+    this.layout = AppLayout.mountain,
   // Private fields cannot be named initializing formals.
   // ignore: prefer_initializing_formals
   }) : _name = name;

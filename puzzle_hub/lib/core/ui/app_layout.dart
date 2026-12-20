@@ -40,15 +40,15 @@ enum AppLayout {
   /// Game of the day as the sun, other games orbiting as planets (stage 3).
   galaxy,
 
-  /// One big game, four quick ones, then a panel per category below
-  /// (default since 3.3.0).
-  fresh;
+  /// A snowy peak with birds, then every game along a trail down the
+  /// mountain (default since 3.3.0).
+  mountain;
 
   /// Layouts added in 2.7.0 ("Coming soon" in earlier releases).
-  bool get isNew => index >= AppLayout.bento.index && this != fresh;
+  bool get isNew => index >= AppLayout.bento.index && this != mountain;
 
   /// Order in Settings: the default first.
-  static List<AppLayout> get picker => [fresh, for (final l in values) if (l != fresh) l];
+  static List<AppLayout> get picker => [mountain, for (final l in values) if (l != mountain) l];
   bool get available => !isNew || kStage >= kNewLayoutsStage;
 
   /// Localised label (keys `home.layout.<name>`).
@@ -63,32 +63,32 @@ class AppLayoutController {
   static const kLayout = 'set.layout';
 
   static final ValueNotifier<AppLayout> current = ValueNotifier<AppLayout>(
-    AppLayout.fresh,
+    AppLayout.mountain,
   );
 
-  /// Set once the Fresh home has been made the default (3.3.0).
-  static const _kFreshMigrated = 'set.layout.fresh';
+  /// Set once the Mountain home has been made the default (3.3.0).
+  static const _kMountainMigrated = 'set.layout.mountain';
 
   static AppLayout get layout => current.value;
   static bool get festive => current.value == AppLayout.festive || current.value == AppLayout.chakra;
 
   /// Loads the saved layout (called from [AppThemeController.init]).
   static Future<void> init() async {
-    // Everybody moves to the Fresh home once; Settings can switch back.
-    if (!Storage.globalBool(_kFreshMigrated)) {
-      await Storage.setGlobalBool(_kFreshMigrated, true);
-      await Storage.setGlobalString(kLayout, AppLayout.fresh.name);
+    // Everybody moves to the Mountain home once; Settings can switch back.
+    if (!Storage.globalBool(_kMountainMigrated)) {
+      await Storage.setGlobalBool(_kMountainMigrated, true);
+      await Storage.setGlobalString(kLayout, AppLayout.mountain.name);
     }
     final s = Storage.globalString(kLayout);
     final l = AppLayout.values.firstWhere(
       (l) => l.name == s,
-      orElse: () => AppLayout.fresh,
+      orElse: () => AppLayout.mountain,
     );
-    current.value = l.available ? l : AppLayout.fresh;
+    current.value = l.available ? l : AppLayout.mountain;
   }
 
   static Future<void> select(AppLayout l) async {
-    if (!l.available) l = AppLayout.fresh;
+    if (!l.available) l = AppLayout.mountain;
     current.value = l;
     await Storage.setGlobalString(kLayout, l.name);
   }

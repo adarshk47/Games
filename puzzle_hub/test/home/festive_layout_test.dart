@@ -12,8 +12,8 @@ import 'package:puzzle_hub/home/home_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _setup([Map<String, Object> prefs = const {}]) async {
-  // (The one-time move to the Fresh home is tested in fresh_layout_test.)
-  SharedPreferences.setMockInitialValues({'set.layout.fresh': true, ...prefs});
+  // (The one-time move to the Mountain home is tested in mountain_layout_test.)
+  SharedPreferences.setMockInitialValues({'set.layout.mountain': true, ...prefs});
   await Storage.init();
   Storage.userPrefix = '';
   AppThemeController.current.value = 0;
@@ -82,7 +82,7 @@ void main() {
   test('layout choice persists globally under set.layout', () async {
     await _setup();
     expect(AppThemeController.theme.id, kStageTheme);
-    expect(AppLayoutController.layout, AppLayout.fresh);
+    expect(AppLayoutController.layout, AppLayout.mountain);
     await AppLayoutController.select(AppLayout.festive);
     expect(Storage.globalString('set.layout'), 'festive');
     AppLayoutController.current.value = AppLayout.classic;
@@ -91,7 +91,7 @@ void main() {
 
     // (A picked theme keeps the theme's own layout out of these checks.)
     await _setup({'set.layout': 'bogus', 'set.theme': _utsav});
-    expect(AppLayoutController.layout, AppLayout.fresh);
+    expect(AppLayoutController.layout, AppLayout.mountain);
     await _setup({'set.layout': 'chakra', 'set.theme': _utsav});
     expect(AppLayoutController.layout, AppLayout.chakra);
     await _setup({'set.layout': 'classic', 'set.theme': '0'});

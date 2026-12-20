@@ -7,7 +7,7 @@ import 'package:puzzle_hub/core/storage.dart';
 import 'package:puzzle_hub/core/ui/app_layout.dart';
 import 'package:puzzle_hub/core/ui/app_theme.dart';
 import 'package:puzzle_hub/games/registry.dart';
-import 'package:puzzle_hub/home/fresh_layout.dart';
+import 'package:puzzle_hub/home/mountain_layout.dart';
 import 'package:puzzle_hub/home/home_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,33 +32,35 @@ Future<void> _pumpHome(WidgetTester t, Size size) async {
 void main() {
   tearDown(() => I18n.lang.value = AppLang.en);
 
-  test('everybody moves to the Fresh home once, then their choice stays', () async {
+  test('everybody moves to the Mountain home once, then their choice stays', () async {
     for (final old in [null, 'arcade', 'classic', 'galaxy']) {
       await _setup({'set.layout': ?old, 'set.layout.arcade': true});
-      expect(AppLayoutController.layout, AppLayout.fresh, reason: '$old');
+      expect(AppLayoutController.layout, AppLayout.mountain, reason: '$old');
     }
     await AppLayoutController.select(AppLayout.classic);
     await AppThemeController.init();
     expect(AppLayoutController.layout, AppLayout.classic);
-    expect(AppLayout.picker.first, AppLayout.fresh);
+    expect(AppLayout.picker.first, AppLayout.mountain);
     expect(AppLayout.picker.toSet(), AppLayout.values.toSet());
   });
 
-  test('quick games: the latest played first, never the big one', () async {
+  test('the sign shows the game played last, never the one on the peak', () async {
     if (kStage < 3) return; // the games below are all open in stage 3
     await _setup();
     final hero = games.first;
     expect(hero.id, 'raja_mantri');
-    var (list, played) = FreshHome.quick(games, hero, const []);
-    expect(list.map((g) => g.id), ['ludo', 'block_puzzle', 'chess', 'sudoku']);
-    expect(played, isFalse);
+    expect(MountainHome.lastPlayed(games, hero), isNull);
     for (final (id, at) in [('snakes', 100), ('sudoku', 300), ('raja_mantri', 400)]) {
       await Storage.setInt('rec.$id.plays', 1);
       await Storage.setInt('rec.$id.last', at);
     }
-    (list, played) = FreshHome.quick(games, hero, const ['dominoes', 'nope']);
-    expect(list.map((g) => g.id), ['sudoku', 'snakes', 'dominoes', 'ludo']);
-    expect(played, isTrue);
+    expect(MountainHome.lastPlayed(games, hero)!.id, 'sudoku');
+  });
+
+  testWidgets('birds stand still when the phone asks for no animations', (t) async {
+    await t.pumpWidget(const MediaQuery(data: MediaQueryData(disableAnimations: true), child: FlyingBirds()));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('first screen shows a few games, the rest by scrolling', (t) async {
@@ -72,7 +74,7 @@ void main() {
       if (t.getCenter(f).dy < bottom) visible++;
     }
     expect(visible, lessThanOrEqualTo(3));
-    expect(t.getBottomLeft(find.byKey(const ValueKey('fresh_week'))).dy, lessThan(bottom));
+    expect(t.getBottomLeft(find.byKey(const ValueKey('mountain_week'))).dy, lessThan(bottom));
     await t.ensureVisible(find.byKey(ValueKey('game_${games.last.id}')));
     await t.pump(const Duration(milliseconds: 300));
     expect(t.takeException(), isNull);
@@ -86,7 +88,7 @@ void main() {
       I18n.lang.value = lang;
       for (final size in const [Size(320, 480), Size(360, 740), Size(1024, 1366)]) {
         await _pumpHome(t, size);
-        expect(find.byKey(const ValueKey('fresh_layout')), findsOneWidget);
+        expect(find.byKey(const ValueKey('mountain_layout')), findsOneWidget);
         expect(t.takeException(), isNull, reason: '$size');
         await t.pumpWidget(const SizedBox());
         await t.pump(const Duration(seconds: 2));

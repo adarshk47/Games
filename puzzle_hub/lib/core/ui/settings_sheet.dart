@@ -562,7 +562,7 @@ class _LayoutOption extends StatelessWidget {
                 child: SizedBox(
                   width: double.infinity,
                   child: CustomPaint(
-                    painter: layout.isNew || layout == AppLayout.fresh
+                    painter: layout.isNew || layout == AppLayout.mountain
                         ? BentoPreviewPainter(
                             bg0: t.bg0,
                             bg1: t.bg1,
@@ -715,7 +715,7 @@ class BentoPreviewPainter extends CustomPainter {
   final Color bg0, bg1, accent;
 
   /// 0 Bento grid, 1 Spotlight card, 2 Journey list, 3 Mosaic, 4 A–Z, 5 Rooms,
-  /// 6 Galaxy, 7 Fresh.
+  /// 6 Galaxy, 7 Mountain.
   final int style;
 
   @override
@@ -741,21 +741,41 @@ class BentoPreviewPainter extends CustomPainter {
       Color(0xFFFF7043),
     ];
     if (style == 7) {
-      // Fresh: big card, four circles, a panel of icons.
-      RRect box(double l, double t, double w, double h, double r) =>
-          RRect.fromRectAndRadius(Rect.fromLTWH(l, t, w, h), Radius.circular(r));
-      p.color = colors[6];
-      canvas.drawRRect(box(6, 6, s.width - 12, s.height * 0.32, 6), p);
-      for (var i = 0; i < 4; i++) {
-        p.color = colors[i];
-        canvas.drawCircle(Offset(s.width * (0.17 + i * 0.22), s.height * 0.58), 4.5, p);
-      }
-      p.color = Colors.white.withValues(alpha: 0.14);
-      canvas.drawRRect(box(6, s.height * 0.72, s.width - 12, s.height * 0.24, 6), p);
+      // Mountain: sun, snowy peak, a bird and the trail.
+      p.color = const Color(0xFFFFE9A8);
+      canvas.drawCircle(Offset(s.width * 0.2, s.height * 0.24), 4, p);
+      Path tri(double x, double top, double half, double base) => Path()
+        ..moveTo(x, top)
+        ..lineTo(x + half, base)
+        ..lineTo(x - half, base)
+        ..close();
+      final h = s.height, w = s.width;
+      canvas.save();
+      canvas.clipRRect(r);
+      p.color = const Color(0xFF8E9BC8);
+      canvas.drawPath(tri(w * 0.82, h * 0.3, w * 0.34, h), p);
+      p.color = const Color(0xFF5C6DA6);
+      canvas.drawPath(tri(w * 0.5, h * 0.12, w * 0.52, h), p);
+      p.color = Colors.white;
+      canvas.drawPath(tri(w * 0.5, h * 0.12, w * 0.13, h * 0.34), p);
+      p.color = const Color(0xFF2C6A5C);
+      canvas.drawRect(Rect.fromLTWH(0, h * 0.74, w, h), p);
       for (var i = 0; i < 3; i++) {
-        p.color = colors[(i + 4) % colors.length];
-        canvas.drawRRect(box(s.width * (0.18 + i * 0.26), s.height * 0.78, 10, 8, 3), p);
+        p.color = colors[i];
+        canvas.drawCircle(Offset(w * (0.25 + i * 0.25), h * (i.isEven ? 0.88 : 0.8)), 3.4, p);
       }
+      canvas.restore();
+      p
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4;
+      canvas.drawPath(
+        Path()
+          ..moveTo(w * 0.2, h * 0.5)
+          ..quadraticBezierTo(w * 0.25, h * 0.42, w * 0.28, h * 0.5)
+          ..quadraticBezierTo(w * 0.31, h * 0.42, w * 0.36, h * 0.5),
+        p,
+      );
       return;
     }
     if (style == 1) {

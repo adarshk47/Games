@@ -44,7 +44,7 @@ void main() {
       }
       expect(_stackIndex(t), 0);
       expect(find.text('Master G'), findsOneWidget);
-      expect(find.byKey(const ValueKey('fresh_layout')), findsOneWidget);
+      expect(find.byKey(const ValueKey('mountain_layout')), findsOneWidget);
 
       await t.tap(find.byKey(const ValueKey('nav_shop')));
       await t.pump(const Duration(milliseconds: 500));
