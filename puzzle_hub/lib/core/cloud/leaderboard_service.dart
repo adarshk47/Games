@@ -10,6 +10,7 @@ import '../storage.dart';
 import 'cloud_auth.dart';
 import 'cloud_service.dart';
 import 'sync_service.dart';
+import 'week_score.dart';
 
 /// What a board ranks.
 enum BoardMetric {
@@ -25,6 +26,9 @@ enum BoardMetric {
   /// Progress in a level game: levels completed (or wins, whichever is
   /// higher), so every game has a number on the leaderboard.
   progress,
+
+  /// Points of one week (see [WeekScore]).
+  week,
 }
 
 /// A leaderboard. [gameId] null = the "Total stars" board.
@@ -142,6 +146,15 @@ const List<Board> leaderboards = [
   Board('hexa_sort', 'Hexa Sort', '⬡', gameId: 'hexa_sort', maxScore: 100000, metric: BoardMetric.progress),
   totalStarsBoard,
 ];
+
+/// The board of one week: every week has its own, so a new one starts empty.
+Board weekBoard({int offset = 0}) => Board(
+  'weekly_${WeekScore.id(offset: offset)}',
+  'This week',
+  '📅',
+  maxScore: WeekScore.maxPoints,
+  metric: BoardMetric.week,
+);
 
 Board? boardForGame(String gameId) {
   for (final b in leaderboards) {
@@ -370,6 +383,7 @@ class LeaderboardService {
 
   StreamSubscription<RewardEvent>? _sub;
   Timer? _starsTimer;
+  Timer? _weekTimer;
 
   bool get canSubmit =>
       CloudService.available &&
@@ -378,6 +392,8 @@ class LeaderboardService {
 
   void start() {
     _sub ??= Rewards.events.listen((e) {
+      _weekTimer?.cancel();
+      _weekTimer = Timer(SyncService.debounce, submitWeek);
       final b = boardForGame(e.gameId);
       if (b != null) {
         if (b.metric == BoardMetric.wins && e.won) {
@@ -411,7 +427,7 @@ class LeaderboardService {
           ? Rewards.wins(b.gameId!)
           : Rewards.winsIn(b.gameId!, b.tier!),
     BoardMetric.progress => Rewards.levels(b.gameId!) > Rewards.wins(b.gameId!) ? Rewards.levels(b.gameId!) : Rewards.wins(b.gameId!),
-    BoardMetric.totalStars => 0,
+    BoardMetric.totalStars || BoardMetric.week => 0,
   };
 
   /// Submits [score] if it beats what we already have on the board (or the
@@ -452,6 +468,7 @@ class LeaderboardService {
 
   /// The player's own value for [b] on this phone (also when signed out).
   Future<int> localValue(Board b) async {
+    if (b.metric == BoardMetric.week) return WeekScore.read().points;
     if (b.gameId != null) return localScore(b);
     final prefs = await SharedPreferences.getInstance();
     return totalStarsOf(LocalKv(prefs).readAll(Storage.userPrefix));
@@ -464,6 +481,48 @@ class LeaderboardService {
       totalStarsBoard,
       totalStarsOf(LocalKv(prefs).readAll(Storage.userPrefix)),
     );
+  }
+
+  static const _weeksKey = 'cloud.weeks';
+
+  /// Puts this week's points on this week's board (only players who played),
+  /// and takes the player's entries of older weeks off theirs. Last week's
+  /// stays, for "last week's winner".
+  Future<void> submitWeek() async {
+    final points = WeekScore.read().points;
+    if (!canSubmit || points <= 0) return;
+    final uid = CloudAuth.I.user.value!.uid;
+    final b = weekBoard();
+    await submit(b, points);
+    if (Storage.getInt(_cacheKey(b)) <= 0) return; // not written
+    final known = (Storage.getString(_weeksKey) ?? '').split(',').where((s) => s.isNotEmpty).toSet()..add(b.id);
+    final old = known.where((w) => w.compareTo(weekBoard(offset: -1).id) < 0).toList();
+    for (final w in old) {
+      try {
+        await store.delete(w, uid);
+        await Storage.remove('cloud.lb.$w');
+        await Storage.remove('cloud.lb.$w.tag');
+        known.remove(w);
+      } catch (e) {
+        debugPrint('old week $w: $e');
+      }
+    }
+    await Storage.setString(_weeksKey, known.join(','));
+  }
+
+  /// Last week's best player (null: nobody, or not reachable).
+  Future<LeaderEntry?> lastWeekWinner({LeaderboardScope scope = LeaderboardScope.global}) async {
+    try {
+      final top = await store.top(
+        weekBoard(offset: -1).id,
+        country: scopeCountry(scope, AccountService.I.country),
+        limit: 1,
+      );
+      return top.isEmpty ? null : top.first;
+    } catch (e) {
+      debugPrint('last week: $e');
+      return null;
+    }
   }
 
   /// Submits the current records for every board (after login / sync).
@@ -480,6 +539,7 @@ class LeaderboardService {
       }
     }
     await submitTotalStars();
+    await submitWeek();
   }
 
   Future<LeaderboardPage> load(
@@ -495,6 +555,13 @@ class LeaderboardService {
 
   /// Account deletion: remove this user's entries from every board.
   Future<void> deleteMine(String uid) async {
+    final weeks = {
+      for (var i = 0; i < 8; i++) weekBoard(offset: -i).id,
+      ...(Storage.getString(_weeksKey) ?? '').split(',').where((s) => s.isNotEmpty),
+    };
+    for (final w in weeks) {
+      await store.delete(w, uid);
+    }
     for (final b in leaderboards) {
       await store.delete(b.id, uid);
       for (final t in b.tiers) {

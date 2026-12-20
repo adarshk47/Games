@@ -17,6 +17,7 @@
 ///  * `*.stars.*`, `*.best*`          -> max.
 ///  * counters (`plays`, `wins`, `levels`, `completed`, `unlocked`, `level`,
 ///    `sessions`, `minutes`, `played`, `last`) -> max.
+///  * `week.<monday>.*`               -> max (days played: OR), two newest weeks.
 ///  * everything else                 -> local wins.
 /// Before all of that, a player's "delete records" for a game wins: the side
 /// whose `recreset.<game>.last` is older loses its `rec.<game>.*` keys.
@@ -135,6 +136,10 @@ class SyncMerge {
   static Object mergeValue(String k, Object local, Object remote) {
     if (local is bool && remote is bool) return local || remote;
     if (local is num && remote is num) {
+      // Weekly scorecard: days played is a bit set, the rest only grows.
+      if (k.startsWith('week.')) {
+        return k.endsWith('.days') ? local.toInt() | remote.toInt() : _max(local, remote);
+      }
       if (isLowerBetter(k)) return minNonZero(local, remote);
       if (isHigherBetter(k) || isCounter(k)) return _max(local, remote);
     }
@@ -185,6 +190,7 @@ class SyncMerge {
     final values = <String, Object>{};
     final meta = <String, KeyMeta>{};
     (local, remote) = applyRecordResets(local, remote);
+    (local, remote) = _dropOldWeeks(local, remote);
     final keys = <String>{...local.keys, ...remote.keys, ...localMeta.keys, ...remoteMeta.keys};
 
     for (final k in keys) {
@@ -233,6 +239,16 @@ class SyncMerge {
       values['coins'] = e - s;
     }
     return MergeResult(values: values, meta: meta);
+  }
+
+  /// Keeps the weekly scorecards (`week.<yyyymmdd>.*`) of the two newest weeks.
+  static (Map<String, Object>, Map<String, Object>) _dropOldWeeks(Map<String, Object> local, Map<String, Object> remote) {
+    String? week(String k) => k.startsWith('week.') ? k.split('.')[1] : null;
+    final weeks = {for (final k in local.keys.followedBy(remote.keys)) ?week(k)}.toList()..sort();
+    if (weeks.length <= 2) return (local, remote);
+    final old = weeks.sublist(0, weeks.length - 2).toSet();
+    Map<String, Object> keep(Map<String, Object> m) => {for (final e in m.entries) if (!old.contains(week(e.key))) e.key: e.value};
+    return (keep(local), keep(remote));
   }
 
   static final _reset = RegExp(r'^recreset\.(.+)\.last$');

@@ -5,6 +5,7 @@
 - **Business**: Club jackpot, market news every 4 rounds, deals between players, pay ₹500 to leave jail, 10 more cards. Only in games on one phone; online games keep the classic rules so that older app versions stay in step.
 - **Brain Age**: Daily Check (5 tests, new mix every day) and 3 new tests (12 in all).
 - **Block Puzzle**: help that follows the player, wild card.
+- **Weekly scorecard**: Leaderboard → This week (and on the Profile page). Points: game 2, win 10, star 3, each day played 20. Replaying a finished level gives only the 2. A new week starts every Monday 00:00 India time; last week's winner is shown. **Publish the new Firestore rules first** (`firestore_rules.txt`), otherwise nobody appears on the weekly board (the player's own card works without them).
 - **New app icon**, theme dates from Firestore.
 
 ## Theme from Firestore (`config` → `app`)

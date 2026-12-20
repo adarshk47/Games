@@ -680,6 +680,12 @@ class _ProfileBodyState extends State<_ProfileBody> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        WeekCard(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LeaderboardScreen(week: true)),
+          ),
+        ),
         _Head(tr('home.profile.records')),
         GlassCard(
           key: const ValueKey('profile_records'),

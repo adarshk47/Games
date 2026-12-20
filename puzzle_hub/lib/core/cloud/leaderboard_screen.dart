@@ -12,11 +12,13 @@ import '../share/score_share.dart';
 import 'cloud_auth.dart';
 import 'cloud_service.dart';
 import 'leaderboard_service.dart';
+import 'week_score.dart';
 
 /// Display name of a board: game names stay as-is, "Total stars" and
 /// "Chess wins" are localized.
 String boardTitle(Board b) => switch (b.metric) {
   BoardMetric.totalStars => tr('cloud.lb.total_stars'),
+  BoardMetric.week => tr('cloud.week.title'),
   BoardMetric.wins when b.gameId == 'chess' => tr('cloud.lb.chess_wins'),
   _ =>
     b.gameId == null
@@ -46,7 +48,11 @@ class LeaderboardScreen extends StatefulWidget {
     super.key,
     this.initialBoard,
     this.embedded = false,
+    this.week = false,
   });
+
+  /// Open on this week's scorecard instead of the all-time boards.
+  final bool week;
   final String? initialBoard;
 
   /// Shown as a home tab (no back button / own background).
@@ -57,6 +63,12 @@ class LeaderboardScreen extends StatefulWidget {
 }
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
+  late bool _week = widget.week;
+  Future<LeaderEntry?>? _lastWinner;
+
+  /// The board on screen: this week's, or the chosen game's.
+  Board get _shown => _week ? weekBoard() : _board;
+
   late Board _board = () {
     final b = leaderboards.firstWhere(
       (b) => b.id == widget.initialBoard,
@@ -88,8 +100,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     setState(() {
       // Signed-out players still see the board (public read) with their
       // own offline score as the last row.
-      _page = CloudService.available ? _fetch(_board, _scope) : null;
-      _offline = LeaderboardService.I.localValue(_board);
+      _page = CloudService.available ? _fetch(_shown, _scope) : null;
+      _offline = LeaderboardService.I.localValue(_shown);
+      _lastWinner = _week && CloudService.available
+          ? LeaderboardService.I.lastWeekWinner(scope: _scope)
+          : null;
     });
   }
 
@@ -103,7 +118,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     // shows Retry.
     if (CloudAuth.I.user.value != null) {
       try {
-        await (b.gameId == null
+        await (b.metric == BoardMetric.week
+                ? LeaderboardService.I.submitWeek()
+                : b.gameId == null
                 ? LeaderboardService.I.submitTotalStars()
                 : LeaderboardService.I.submit(b, LeaderboardService.localScore(b)))
             .timeout(const Duration(seconds: 5));
@@ -140,6 +157,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     if (m != null) return '(${m.group(1)})';
     if (e is TimeoutException) return '(timeout)';
     return '(${s.length > 60 ? s.substring(0, 60) : s})';
+  }
+
+  void _selectWeek(bool v) {
+    if (v == _week) return;
+    _week = v;
+    _reload();
   }
 
   void _select(Board b) {
@@ -256,8 +279,40 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       ],
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
+            child: Row(
+              children: [
+                for (final w in const [true, false])
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: GlassCard(
+                        key: ValueKey(w ? 'lb_week' : 'lb_all_time'),
+                        blur: 0,
+                        radius: 14,
+                        glow: w == _week ? Pal.gold : null,
+                        onTap: () => _selectWeek(w),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+                        child: Text(
+                          '${w ? '📅' : '🏆'} ${tr(w ? 'cloud.week.title' : 'cloud.week.all_time')}',
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: w == _week ? Pal.gold : Pal.textDim,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           // One button with the chosen game; tapping opens every board in a
           // compact grid (all games visible at once, no long scrolling).
+          if (!_week)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
             child: GlassCard(
@@ -278,7 +333,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               ]),
             ),
           ),
-          if (_board.tiers.isNotEmpty)
+          if (!_week && _board.tiers.isNotEmpty)
             SizedBox(
               height: 44,
               child: ListView(
@@ -330,8 +385,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   Widget _message(IconData icon, String title, String text, {Widget? action}) =>
       ListView(
-        padding: const EdgeInsets.fromLTRB(22, 30, 22, 28),
+        padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
         children: [
+          if (_week) _weekHead() else const SizedBox(height: 22),
           GlassCard(
             child: Column(
               children: [
@@ -416,6 +472,27 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     ),
   );
 
+  /// Own scorecard of this week + last week's winner, above the list.
+  Widget _weekHead() => Column(
+    children: [
+      const WeekCard(),
+      FutureBuilder<LeaderEntry?>(
+        future: _lastWinner,
+        builder: (context, s) => s.data == null
+            ? const SizedBox(height: 10)
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+                child: Text(
+                  '👑 ${tr('cloud.week.winner', {'name': withFlag(s.data!, s.data!.name), 'points': s.data!.score})}',
+                  key: const ValueKey('week_winner'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.w800, fontSize: 13),
+                ),
+              ),
+      ),
+    ],
+  );
+
   Widget _signInCard() => GlassCard(
     child: Column(
       children: [
@@ -451,7 +528,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           // Board not readable without an account: own score + sign in.
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
-            children: [_offlineRow(), _signInCard()],
+            children: [if (_week) _weekHead(), _offlineRow(), _signInCard()],
           );
         }
         if (snap.hasError || !snap.hasData) {
@@ -511,8 +588,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         icon: const Icon(Icons.share_rounded, color: Pal.gold),
                         onPressed: () => ScoreShare.show(
                           context,
-                          game: boardTitle(_board),
-                          emoji: _board.emoji,
+                          game: boardTitle(_shown),
+                          emoji: _shown.emoji,
                           value: '${p.mine!.score}',
                           label: tr('share.rank_label', {
                             'rank': p.myRank ?? '-',
@@ -529,11 +606,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   ? _message(
                       Icons.emoji_events_outlined,
                       tr('cloud.lb.no_scores'),
-                      tr('cloud.lb.be_first', {'board': boardTitle(_board)}),
+                      _week
+                          ? tr('cloud.week.first')
+                          : tr('cloud.lb.be_first', {'board': boardTitle(_board)}),
                     )
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                       children: [
+                        if (_week) _weekHead(),
                         if (p.top.isNotEmpty)
                           _Podium(top: p.top.take(3).toList(), me: me),
                         if (p.top.length > 3)
@@ -561,6 +641,98 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           ],
         );
       },
+    );
+  }
+}
+
+/// This week's scorecard: points, games, wins, stars, the days played and
+/// when the next week starts.
+class WeekCard extends StatelessWidget {
+  const WeekCard({super.key, this.onTap});
+  final VoidCallback? onTap;
+
+  static String leftText() {
+    final l = WeekScore.left();
+    return l.inDays > 0
+        ? tr('cloud.week.left_days', {'d': l.inDays, 'h': l.inHours % 24})
+        : tr('cloud.week.left_hours', {'h': l.inHours, 'm': l.inMinutes % 60});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = WeekScore.read();
+    final today = WeekScore.today();
+    final names = tr('cloud.week.days').split(' ');
+    Widget stat(String emoji, int v, String label) => Expanded(
+      child: Column(
+        children: [
+          Text('$emoji $v', style: const TextStyle(color: Pal.text, fontWeight: FontWeight.w900, fontSize: 15)),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Pal.textDim, fontSize: 11)),
+        ],
+      ),
+    );
+    return GlassCard(
+      key: const ValueKey('week_card'),
+      blur: 0,
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('📅 ${tr('cloud.week.card')}',
+                        style: const TextStyle(color: Pal.text, fontWeight: FontWeight.w900, fontSize: 15)),
+                    Text(leftText(), style: const TextStyle(color: Pal.textDim, fontSize: 12)),
+                  ],
+                ),
+              ),
+              Text('${w.points}',
+                  key: const ValueKey('week_points'),
+                  style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.w900, fontSize: 28)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              stat('🎮', w.plays, tr('cloud.week.games')),
+              stat('🏆', w.wins, tr('cloud.week.wins')),
+              stat('⭐', w.stars, tr('cloud.week.stars')),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var d = 0; d < 7; d++)
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: w.playedOn(d) ? Pal.goldDeep : Colors.white.withValues(alpha: 0.06),
+                    border: Border.all(color: d == today ? Pal.gold : Pal.glassBorder, width: d == today ? 2 : 1),
+                  ),
+                  child: w.playedOn(d)
+                      ? const Icon(Icons.check_rounded, size: 18, color: Colors.white)
+                      : Text(names[d],
+                          textScaler: TextScaler.noScaling,
+                          style: const TextStyle(color: Pal.textDim, fontSize: 11, fontWeight: FontWeight.w800)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            tr('cloud.week.how', {'play': WeekScore.perPlay, 'win': WeekScore.perWin, 'star': WeekScore.perStar, 'day': WeekScore.perDay}),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Pal.textDim, fontSize: 11),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'ads/ads_service.dart';
 import 'audio.dart';
 import 'i18n/i18n.dart';
+import 'cloud/week_score.dart';
 import 'storage.dart';
 import 'store/app_store.dart';
 import 'ui/palette.dart';
@@ -222,6 +223,7 @@ class Rewards {
       source: 'game',
       gameId: gameId,
     );
+    WeekScore.record(won: true, stars: stars, replay: !first);
     _events.add(
       RewardEvent(
         gameId: gameId,
@@ -258,6 +260,7 @@ class Rewards {
     try {
       AdsService.onLevelCompleted(gameId: gameId);
     } catch (_) {}
+    WeekScore.record(won: won);
     _events.add(
       RewardEvent(gameId: gameId, type: 'run', score: score, won: won),
     );

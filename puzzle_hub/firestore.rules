@@ -63,6 +63,22 @@ service cloud.firestore {
           || (b.split('__').size() == 2 && b.split('__')[1] in ['easy', 'medium', 'hard', 'extreme', 'classic']));
     }
 
+    // Weekly boards: 'weekly_<yyyymmdd>', the Monday the week starts on
+    // (00:00 India time). Points are accepted during that week only.
+    function isWeekly(b) {
+      return b.matches('^weekly_20[0-9]{6}$');
+    }
+
+    function weekStart(b) {
+      return timestamp.date(int(b[7:11]), int(b[11:13]), int(b[13:15])) - duration.value(330, 'm');
+    }
+
+    function weekOpen(b) {
+      return timestamp.date(int(b[7:11]), int(b[11:13]), int(b[13:15])).dayOfWeek() == 1
+        && request.time >= weekStart(b)
+        && request.time < weekStart(b) + duration.value(7, 'd');
+    }
+
     function validCountry(d) {
       return !('country' in d) || (d.country is string && d.country.matches('^[A-Z]{2}$'));
     }
@@ -135,7 +151,7 @@ service cloud.firestore {
       allow read: if true; // public: name + score only
       allow delete: if isOwner(uid);
       allow create, update: if isOwner(uid)
-        && validBoard(board)
+        && (isWeekly(board) ? weekOpen(board) : validBoard(board))
         && request.resource.data.keys().hasOnly(['name', 'score', 'country', 'updatedAt'])
         && validCountry(request.resource.data)
         && request.resource.data.name is string
@@ -143,7 +159,7 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 24
         && request.resource.data.score is int
         && request.resource.data.score >= 0
-        && request.resource.data.score <= maxScores()[baseBoard(board)]
+        && request.resource.data.score <= (isWeekly(board) ? 100000 : maxScores()[baseBoard(board)])
         && request.resource.data.updatedAt == request.time
         && (resource == null || request.resource.data.score >= resource.data.score);
     }

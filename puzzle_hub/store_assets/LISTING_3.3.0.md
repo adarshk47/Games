@@ -9,9 +9,10 @@ Paste each block into Play Console as it is. The app has **27 games** (older not
 **en-IN / en-US**
 ```
 👑 NEW: Raja Mantri Chor Sipahi – draw a chit, read the faces, catch the Chor! Play alone or pass the phone to friends
+📅 Weekly scorecard: a new race for the top every Monday
 🏦 Business: Club jackpot, market news and deals between players
 🧠 Brain Age: a 4-minute Daily Check and 3 new tests
-🧱 Block Puzzle: a wild card – draw your own block when nothing fits
+🧱 Block Puzzle: a wild card – draw your own block
 🃏 4 in a Row, Solitaire, Nonogram and Water Connect
 🎨 A new app icon
 ```
@@ -19,6 +20,7 @@ Paste each block into Play Console as it is. The app has **27 games** (older not
 **hi-IN**
 ```
 👑 नया: राजा मंत्री चोर सिपाही – पर्ची उठाओ, चेहरा पढ़ो, चोर पकड़ो! अकेले या दोस्तों के साथ
+📅 हफ़्ते का स्कोरकार्ड: हर सोमवार नई दौड़
 🏦 बिज़नेस: क्लब जैकपॉट, बाज़ार की ख़बरें और खिलाड़ियों के बीच सौदे
 🧠 दिमाग़ की उम्र: 4 मिनट का रोज़ का चेक और 3 नए टेस्ट
 🧱 ब्लॉक पज़ल: वाइल्ड कार्ड – अपना ब्लॉक खुद बनाओ
@@ -62,6 +64,7 @@ Paste each block into Play Console as it is. The app has **27 games** (older not
 • Easy to Extreme – hundreds of levels in the level games
 
 🏆 PLAY YOUR WAY
+• Weekly scorecard: everyone starts from 0 every Monday
 • World and country leaderboards
 • Daily reward and daily quests
 • Leave a saved game half-way and carry on later
@@ -106,6 +109,7 @@ Draw a chit – who is the Chor today?
 • आसान से बहुत कठिन तक – लेवल वाले गेम में सैकड़ों लेवल
 
 🏆 अपने अंदाज़ में खेलो
+• हफ़्ते का स्कोरकार्ड: हर सोमवार सब 0 से शुरू
 • दुनिया और देश का लीडरबोर्ड
 • रोज़ का इनाम और डेली क्वेस्ट
 • सेव किया हुआ गेम बाद में वहीं से खेलो
