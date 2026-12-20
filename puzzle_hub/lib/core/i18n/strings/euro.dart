@@ -3,6 +3,7 @@
 
 const Map<String, Map<String, String>> euroStrings = {
   'de': {
+    "home.layout.fresh": "Frisch",
     "cloud.week.title": "Diese Woche",
     "cloud.week.all_time": "Gesamt",
     "cloud.week.card": "Meine Woche",
@@ -1607,6 +1608,7 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 Steine gingen zurück aufs Feld",
   },
   'fr': {
+    "home.layout.fresh": "Nouveau",
     "cloud.week.title": "Cette semaine",
     "cloud.week.all_time": "Depuis toujours",
     "cloud.week.card": "Ma semaine",
@@ -3208,6 +3210,7 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 tuiles sont retournées sur le plateau",
   },
   'es': {
+    "home.layout.fresh": "Nuevo",
     "cloud.week.title": "Esta semana",
     "cloud.week.all_time": "Histórico",
     "cloud.week.card": "Mi semana",
@@ -4827,6 +4830,7 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 fichas volvieron al tablero",
   },
   'it': {
+    "home.layout.fresh": "Nuovo",
     "cloud.week.title": "Questa settimana",
     "cloud.week.all_time": "Di sempre",
     "cloud.week.card": "La mia settimana",

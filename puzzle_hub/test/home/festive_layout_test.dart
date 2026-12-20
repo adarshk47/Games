@@ -12,7 +12,8 @@ import 'package:puzzle_hub/home/home_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _setup([Map<String, Object> prefs = const {}]) async {
-  SharedPreferences.setMockInitialValues(Map<String, Object>.of(prefs));
+  // (The one-time move to the Fresh home is tested in fresh_layout_test.)
+  SharedPreferences.setMockInitialValues({'set.layout.fresh': true, ...prefs});
   await Storage.init();
   Storage.userPrefix = '';
   AppThemeController.current.value = 0;
@@ -43,6 +44,19 @@ Future<void> _openSettings(WidgetTester t) async {
   await t.pump(const Duration(seconds: 1));
 }
 
+/// The layout list scrolls sideways: brings [name] into view.
+Future<Finder> _layoutOption(WidgetTester t, String name) async {
+  final f = find.byKey(ValueKey('layout_option_$name'));
+  await t.ensureVisible(find.byType(LayoutPicker));
+  await t.pump(const Duration(milliseconds: 300));
+  final list = find.descendant(of: find.byType(LayoutPicker), matching: find.byType(Scrollable));
+  t.state<ScrollableState>(list).position.jumpTo(0);
+  await t.pump();
+  await t.scrollUntilVisible(f, 80, scrollable: list);
+  await t.pump(const Duration(milliseconds: 300));
+  return f;
+}
+
 void main() {
   tearDown(() {
     I18n.lang.value = AppLang.en;
@@ -67,11 +81,8 @@ void main() {
 
   test('layout choice persists globally under set.layout', () async {
     await _setup();
-    // New installs get this release's own theme (Neon / Christmas / New Year)
-    // and its home layout when that layout is open in this release.
     expect(AppThemeController.theme.id, kStageTheme);
-    final own = AppThemeController.theme.layout;
-    expect(AppLayoutController.layout, own.available ? own : AppLayout.arcade);
+    expect(AppLayoutController.layout, AppLayout.fresh);
     await AppLayoutController.select(AppLayout.festive);
     expect(Storage.globalString('set.layout'), 'festive');
     AppLayoutController.current.value = AppLayout.classic;
@@ -80,12 +91,8 @@ void main() {
 
     // (A picked theme keeps the theme's own layout out of these checks.)
     await _setup({'set.layout': 'bogus', 'set.theme': _utsav});
-    expect(AppLayoutController.layout, AppLayout.arcade);
-    // Players still on the old default chakra move to Arcade once...
+    expect(AppLayoutController.layout, AppLayout.fresh);
     await _setup({'set.layout': 'chakra', 'set.theme': _utsav});
-    expect(AppLayoutController.layout, AppLayout.arcade);
-    // ...but after that a chakra picked in Settings stays.
-    await _setup({'set.layout': 'chakra', 'set.layout.arcade': true, 'set.theme': _utsav});
     expect(AppLayoutController.layout, AppLayout.chakra);
     await _setup({'set.layout': 'classic', 'set.theme': '0'});
     expect(AppLayoutController.layout, AppLayout.classic);
@@ -100,7 +107,7 @@ void main() {
 
       await _openSettings(t);
       expect(find.byType(LayoutPicker), findsOneWidget);
-      final festiveOpt = find.byKey(const ValueKey('layout_option_festive'));
+      final festiveOpt = await _layoutOption(t, 'festive');
       await t.ensureVisible(festiveOpt);
       await t.pump(const Duration(milliseconds: 300));
       await t.tap(festiveOpt);
@@ -129,7 +136,7 @@ void main() {
 
       // And back to classic.
       await _openSettings(t);
-      final classicOpt = find.byKey(const ValueKey('layout_option_classic'));
+      final classicOpt = await _layoutOption(t, 'classic');
       await t.ensureVisible(classicOpt);
       await t.pump(const Duration(milliseconds: 300));
       await t.tap(classicOpt);
@@ -163,6 +170,7 @@ void main() {
         }
         await _openSettings(t);
         expect(find.text(tr('home.settings.layout')), findsOneWidget);
+        await _layoutOption(t, 'festive');
         expect(find.text(tr('home.layout.festive')), findsOneWidget);
         expect(t.takeException(), isNull);
         await t.pumpWidget(const SizedBox());
@@ -171,8 +179,8 @@ void main() {
   }
 
   for (final lang in AppLang.values) {
-    testWidgets('arcade home (default) renders in ${lang.code} without overflow', (t) async {
-      await _setup({'set.theme': _utsav});
+    testWidgets('arcade home renders in ${lang.code} without overflow', (t) async {
+      await _setup({'set.theme': _utsav, 'set.layout': 'arcade'});
       I18n.lang.value = lang;
       for (final size in const [Size(320, 480), Size(390, 844), Size(360, 3200)]) {
         await _pumpHome(t, size);
@@ -185,6 +193,7 @@ void main() {
         }
       }
       await _openSettings(t);
+      await _layoutOption(t, 'arcade');
       expect(find.text(tr('home.layout.arcade')), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
@@ -210,6 +219,7 @@ void main() {
         }
       }
       await _openSettings(t);
+      await _layoutOption(t, 'chakra');
       expect(find.text(tr('home.layout.chakra')), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());

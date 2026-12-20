@@ -155,7 +155,7 @@ void main() {
     await Storage.init();
     Storage.userPrefix = '';
     await AppThemeController.init();
-    AppLayoutController.current.value = AppLayout.classic;
+    AppLayoutController.current.value = AppLayout.fresh;
     Rewards.reload();
     I18n.lang.value = AppLang.hi;
     await BrainStore.setGroup(AgeGroup.a21);

@@ -1,10 +1,10 @@
-# Master G 3.3.0 (29) – Play Store listing
+# Master G 3.3.0 (30) – Play Store listing
 
 Paste each block into Play Console as it is. The app has **27 games** (older notes said "30+": please do not use that number).
 
 ## 1. Release notes (max 500 characters each)
 
-**Release name:** `3.3.0 (29) – Raja Mantri, new icon`
+**Release name:** `3.3.0 (30) – Raja Mantri, new icon`
 
 **en-IN / en-US**
 ```
@@ -14,7 +14,7 @@ Paste each block into Play Console as it is. The app has **27 games** (older not
 🧠 Brain Age: a 4-minute Daily Check and 3 new tests
 🧱 Block Puzzle: a wild card – draw your own block
 🃏 4 in a Row, Solitaire, Nonogram and Water Connect
-🎨 A new app icon
+🎨 A fresh new home screen and app icon
 ```
 
 **hi-IN**
@@ -25,7 +25,7 @@ Paste each block into Play Console as it is. The app has **27 games** (older not
 🧠 दिमाग़ की उम्र: 4 मिनट का रोज़ का चेक और 3 नए टेस्ट
 🧱 ब्लॉक पज़ल: वाइल्ड कार्ड – अपना ब्लॉक खुद बनाओ
 🃏 4 इन अ रो, सॉलिटेयर, नोनोग्राम, वॉटर कनेक्ट
-🎨 नया ऐप आइकन
+🎨 नई होम स्क्रीन और नया आइकन
 ```
 
 ## 2. Name and short description

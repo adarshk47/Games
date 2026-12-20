@@ -485,8 +485,8 @@ class LayoutPicker extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
           children: [
-            for (final l in AppLayout.values) ...[
-              if (l.index > 0) const SizedBox(width: 8),
+            for (final l in AppLayout.picker) ...[
+              if (l != AppLayout.picker.first) const SizedBox(width: 8),
               SizedBox(
                 width: 92,
                 child: _LayoutOption(
@@ -562,7 +562,7 @@ class _LayoutOption extends StatelessWidget {
                 child: SizedBox(
                   width: double.infinity,
                   child: CustomPaint(
-                    painter: layout.isNew
+                    painter: layout.isNew || layout == AppLayout.fresh
                         ? BentoPreviewPainter(
                             bg0: t.bg0,
                             bg1: t.bg1,
@@ -715,7 +715,7 @@ class BentoPreviewPainter extends CustomPainter {
   final Color bg0, bg1, accent;
 
   /// 0 Bento grid, 1 Spotlight card, 2 Journey list, 3 Mosaic, 4 A–Z, 5 Rooms,
-  /// 6 Galaxy.
+  /// 6 Galaxy, 7 Fresh.
   final int style;
 
   @override
@@ -740,6 +740,24 @@ class BentoPreviewPainter extends CustomPainter {
       Color(0xFF00ACC1),
       Color(0xFFFF7043),
     ];
+    if (style == 7) {
+      // Fresh: big card, four circles, a panel of icons.
+      RRect box(double l, double t, double w, double h, double r) =>
+          RRect.fromRectAndRadius(Rect.fromLTWH(l, t, w, h), Radius.circular(r));
+      p.color = colors[6];
+      canvas.drawRRect(box(6, 6, s.width - 12, s.height * 0.32, 6), p);
+      for (var i = 0; i < 4; i++) {
+        p.color = colors[i];
+        canvas.drawCircle(Offset(s.width * (0.17 + i * 0.22), s.height * 0.58), 4.5, p);
+      }
+      p.color = Colors.white.withValues(alpha: 0.14);
+      canvas.drawRRect(box(6, s.height * 0.72, s.width - 12, s.height * 0.24, 6), p);
+      for (var i = 0; i < 3; i++) {
+        p.color = colors[(i + 4) % colors.length];
+        canvas.drawRRect(box(s.width * (0.18 + i * 0.26), s.height * 0.78, 10, 8, 3), p);
+      }
+      return;
+    }
     if (style == 1) {
       // Big card, dots, play button, icon row.
       p.color = colors[0].withValues(alpha: 0.85);

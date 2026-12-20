@@ -1,4 +1,4 @@
-# Master G 3.3.0 (build 29)
+# Master G 3.3.0 (build 30)
 
 ## What is new
 - **Raja Mantri Chor Sipahi** (first game on Home): 3 computer levels, or 2–4 friends on one phone.
@@ -6,6 +6,7 @@
 - **Brain Age**: Daily Check (5 tests, new mix every day) and 3 new tests (12 in all).
 - **Block Puzzle**: help that follows the player, wild card.
 - **Weekly scorecard**: Leaderboard → This week (and on the Profile page). Points: game 2, win 10, star 3, each day played 20. Replaying a finished level gives only the 2. A new week starts every Monday 00:00 India time; last week's winner is shown. **Publish the new Firestore rules first** (`firestore_rules.txt`), otherwise nobody appears on the weekly board (the player's own card works without them).
+- **New default home ("Fresh")**: one big game, four quick games (the player's latest, or popular ones), game of the day and this week's points on the first screen; all 27 games below, in one panel per category. Every player is moved to it once; Settings still has the other layouts. A season now changes the colours only. Themes that come with their own home (New Year, Galaxy …) still bring it when the player picks them by hand.
 - **New app icon**, theme dates from Firestore.
 
 ## Theme from Firestore (`config` → `app`)
@@ -29,7 +30,7 @@ To hide a game: `games` (map) → `raja_mantri: "off"`.
 ## Build
 ```
 cd D:\gita\Games\puzzle_hub
-D:\flutter\bin\flutter.bat build appbundle --release --dart-define=STAGE=3 --build-name=3.3.0 --build-number=29
+D:\flutter\bin\flutter.bat build appbundle --release --dart-define=STAGE=3 --build-name=3.3.0 --build-number=30
 ```
 `STAGE=3` is the look for a first start without internet or without `stage` in Firestore.
 A `stage` field in Firestore still decides when it is there.

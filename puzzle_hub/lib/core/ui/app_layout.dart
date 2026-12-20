@@ -6,7 +6,7 @@ import '../storage.dart';
 
 /// Home screen layouts the player can pick in Settings.
 enum AppLayout {
-  /// Big cards for new games, then a shelf per category (default).
+  /// Big cards for new games, then a shelf per category.
   arcade,
 
   /// The original dark premium glass layout.
@@ -38,10 +38,17 @@ enum AppLayout {
   rooms,
 
   /// Game of the day as the sun, other games orbiting as planets (stage 3).
-  galaxy;
+  galaxy,
+
+  /// One big game, four quick ones, then a panel per category below
+  /// (default since 3.3.0).
+  fresh;
 
   /// Layouts added in 2.7.0 ("Coming soon" in earlier releases).
-  bool get isNew => index >= AppLayout.bento.index;
+  bool get isNew => index >= AppLayout.bento.index && this != fresh;
+
+  /// Order in Settings: the default first.
+  static List<AppLayout> get picker => [fresh, for (final l in values) if (l != fresh) l];
   bool get available => !isNew || kStage >= kNewLayoutsStage;
 
   /// Localised label (keys `home.layout.<name>`).
@@ -56,37 +63,32 @@ class AppLayoutController {
   static const kLayout = 'set.layout';
 
   static final ValueNotifier<AppLayout> current = ValueNotifier<AppLayout>(
-    AppLayout.arcade,
+    AppLayout.fresh,
   );
 
-  /// Set once the new Arcade layout has been made the default (2.1).
-  static const _kArcadeMigrated = 'set.layout.arcade';
+  /// Set once the Fresh home has been made the default (3.3.0).
+  static const _kFreshMigrated = 'set.layout.fresh';
 
   static AppLayout get layout => current.value;
   static bool get festive => current.value == AppLayout.festive || current.value == AppLayout.chakra;
 
   /// Loads the saved layout (called from [AppThemeController.init]).
   static Future<void> init() async {
-    // Move to the new Arcade home once; Settings can switch back.
-    // (Only players still on the old default chakra; a layout picked on
-    // purpose in Settings is kept.)
-    if (!Storage.globalBool(_kArcadeMigrated)) {
-      await Storage.setGlobalBool(_kArcadeMigrated, true);
-      final old = Storage.globalString(kLayout);
-      if (old == null || old == AppLayout.chakra.name) {
-        await Storage.setGlobalString(kLayout, AppLayout.arcade.name);
-      }
+    // Everybody moves to the Fresh home once; Settings can switch back.
+    if (!Storage.globalBool(_kFreshMigrated)) {
+      await Storage.setGlobalBool(_kFreshMigrated, true);
+      await Storage.setGlobalString(kLayout, AppLayout.fresh.name);
     }
     final s = Storage.globalString(kLayout);
     final l = AppLayout.values.firstWhere(
       (l) => l.name == s,
-      orElse: () => AppLayout.arcade,
+      orElse: () => AppLayout.fresh,
     );
-    current.value = l.available ? l : AppLayout.arcade;
+    current.value = l.available ? l : AppLayout.fresh;
   }
 
   static Future<void> select(AppLayout l) async {
-    if (!l.available) l = AppLayout.arcade;
+    if (!l.available) l = AppLayout.fresh;
     current.value = l;
     await Storage.setGlobalString(kLayout, l.name);
   }

@@ -25,7 +25,7 @@ class AppThemeData {
     this.price = 0,
     this.festive = false,
     this.decor,
-    this.layout = AppLayout.arcade,
+    this.layout = AppLayout.fresh,
   // Private fields cannot be named initializing formals.
   // ignore: prefer_initializing_formals
   }) : _name = name;
@@ -314,13 +314,8 @@ class AppThemeController {
     final saved = int.tryParse(Storage.globalString(_kTheme) ?? '');
     final i = saved ?? defaultIndex;
     current.value = visible(i) ? i : defaultIndex;
-    final layoutPicked = Storage.globalString(AppLayoutController.kLayout) != null;
+    // A season changes the colours only; the home stays the player's.
     await AppLayoutController.init();
-    // Seasonal theme (never picked by the player): use its layout too.
-    // (Utsav keeps the Arcade home that new installs have had since 2.1.)
-    if (saved == null && !layoutPicked && theme.decor != null && theme.layout.available) {
-      AppLayoutController.current.value = theme.layout;
-    }
   }
 
   static Set<String> get _unlockedIds =>

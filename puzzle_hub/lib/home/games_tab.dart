@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'spotlight_journey_layouts.dart';
 import 'bento_layout.dart';
+import 'fresh_layout.dart';
 import 'more_layouts.dart';
 import 'galaxy_layout.dart';
 import 'theme_styles.dart';
@@ -120,6 +121,7 @@ class _GamesTabState extends State<GamesTab> {
     return ValueListenableBuilder<AppLayout>(
       valueListenable: AppLayoutController.current,
       builder: (context, layout, _) => switch (layout) {
+        AppLayout.fresh => _buildFresh(context),
         AppLayout.arcade => _buildArcade(context),
         AppLayout.classic => _buildClassic(context),
         AppLayout.festive => _buildFestive(context),
@@ -285,7 +287,7 @@ class _GamesTabState extends State<GamesTab> {
     ('home.shelf.calm', '🤰', ['mom_memory']),
   ];
 
-  /// Arcade layout (default): header, big cards for the new / popular
+  /// Arcade layout: header, big cards for the new / popular
   /// games, then a horizontal shelf per category.
   /// New games (this release) and the game of the day as big tiles, then
   /// every game; tabs per category.
@@ -304,6 +306,24 @@ class _GamesTabState extends State<GamesTab> {
       bottomInset: widget.bottomInset,
     );
   }
+
+  /// Default home: a few games first, all the others below by category.
+  Widget _buildFresh(BuildContext context) => ValueListenableBuilder<List<String>>(
+        valueListenable: GameStats.top,
+        builder: (context, top, _) => FreshHome(
+          header: _Header(onOpenShop: widget.onOpenShop),
+          games: games,
+          gameOfDay: gameOfTheDay(games),
+          popular: top,
+          categories: [
+            // The single calm game sits with the brain games.
+            for (final (key, emoji, ids) in _shelves)
+              if (key != 'home.shelf.calm') (tr(key), emoji, [...ids, if (key == 'home.shelf.brain') 'mom_memory']),
+          ],
+          onOpen: _open,
+          bottomInset: widget.bottomInset,
+        ),
+      );
 
   Widget _buildArcade(BuildContext context) => ValueListenableBuilder<List<String>>(
         valueListenable: GameStats.top,

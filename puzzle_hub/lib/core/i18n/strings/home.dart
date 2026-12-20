@@ -2375,4 +2375,15 @@ const Map<String, Map<String, String>> homeStrings = {
     'mr': "आकाशगंगा",
     'sa': "आकाशगङ्गा",
   },
+  'home.layout.fresh': {
+    'en': "Fresh",
+    'hi': "नया होम",
+    'hinglish': "Naya Home",
+    'te': "కొత్త హోమ్",
+    'ta': "புதிய முகப்பு",
+    'pa': "ਨਵਾਂ ਹੋਮ",
+    'bho': "नया होम",
+    'mr': "नवे होम",
+    'sa': "नूतनम्",
+  },
 };
