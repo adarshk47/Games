@@ -1,12 +1,15 @@
-"""Hindi promo video of Master G (vertical 1080x1920 and landscape 1920x1080).
+"""Promo videos of Master G, Hindi and English (1080x1920 and 1920x1080).
 
-  python tools/promo/make_promo.py plan      scene lengths (durations.json)
-  (in puzzle_hub) flutter test test/tool/promo_frames_test.dart --dart-define=PROMO=<work folder>
-  python tools/promo/make_promo.py video     cards, scenes, music, final files
+  python tools/promo/make_promo.py plan hi    scene lengths (durations.json)
+  (in puzzle_hub) flutter test test/tool/promo_frames_test.dart --dart-define=PROMO=<work folder> --dart-define=PROMO_LANG=hi
+  python tools/promo/make_promo.py video hi [vertical|landscape]
 
-The screens are the real app, recorded frame by frame by the Flutter test.
+The same with "en". Voice lines are read from vo_<scene>.wav in the work
+folder (puzzle_hub/build/promo/<language>). The screens are the real app,
+recorded frame by frame by the Flutter test.
 """
 import json
+import math
 import os
 import subprocess
 import sys
@@ -15,27 +18,44 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
-WORK = os.path.join(ROOT, 'puzzle_hub', 'build', 'promo')
+LANG = sys.argv[2] if len(sys.argv) > 2 else 'hi'
+WORK = os.path.join(ROOT, 'puzzle_hub', 'build', 'promo', LANG)
 OUT = os.path.join(ROOT, 'Promo video')
 sys.path.insert(0, os.path.join(HERE, '..', 'icon'))
 import make_icon as ico  # noqa: E402
+import beat  # noqa: E402
 
 FPS = 30
 LENGTH = dict(intro=2.6, home=3.2, raja=6.6, four=4.0, sol=3.4, nono=4.2, water=4.0, biz=4.6, block=4.2, brain=4.4, outro=3.4)
-# id, voice line (for a recording), title, second line
-SCENES = [
-    ('intro', 'मास्टर जी! एक ऐप में सत्ताईस मज़ेदार गेम।', 'Master G', '27 गेम, एक ऐप'),
-    ('home', 'अकेले खेलो, या दोस्तों के साथ। अपनी भाषा में।', 'अकेले या दोस्तों के साथ', '13 भाषाओं में'),
-    ('raja', 'नया गेम! राजा, मंत्री, चोर, सिपाही। पर्ची उठाओ, चेहरा पढ़ो, और चोर को पकड़ो!', 'राजा मंत्री चोर सिपाही', 'नया गेम: चेहरा पढ़ो, चोर पकड़ो!'),
-    ('four', 'चार इन अ रो। चार गोटी एक लाइन में लगाओ, और जीतो।', '4 इन अ रो', 'चार एक लाइन में लगाओ'),
-    ('sol', 'सॉलिटेयर। ताश का सदाबहार खेल।', 'सॉलिटेयर', 'ताश का सदाबहार खेल'),
-    ('nono', 'नोनोग्राम। नंबर देखो, और छिपी तस्वीर बनाओ।', 'नोनोग्राम', 'नंबरों से छिपी तस्वीर'),
-    ('water', 'वॉटर कनेक्ट। पाइप घुमाओ, और पानी पहुँचाओ।', 'वॉटर कनेक्ट', 'पाइप घुमाओ, पानी पहुँचाओ'),
-    ('biz', 'बिज़नेस में अब जैकपॉट, सौदे, और ताज़ा ख़बरें।', 'बिज़नेस', 'जैकपॉट, सौदे और ख़बरें'),
-    ('block', 'ब्लॉक पज़ल में वाइल्ड कार्ड! अपना ब्लॉक खुद बनाओ।', 'ब्लॉक पज़ल', 'अपना ब्लॉक खुद बनाओ'),
-    ('brain', 'और रोज़ के पाँच छोटे टेस्ट से देखो, अपने दिमाग़ की उम्र।', 'दिमाग़ की उम्र', 'रोज़ 5 छोटे टेस्ट'),
-    ('outro', 'मास्टर जी! प्ले स्टोर से आज ही डाउनलोड करो।', 'Master G', 'Play Store से मुफ़्त डाउनलोड करो'),
-]
+# id, voice line, title, second line
+SCENES = dict(
+    hi=[
+        ('intro', 'रुको, स्क्रोल मत करो! ये है मास्टर जी। एक ऐप, सत्ताईस गेम!', 'Master G', '27 गेम, एक ऐप'),
+        ('home', 'बोर हो रहे हो? अकेले खेलो, या पूरी गैंग को बुला लो!', 'अकेले या गैंग के साथ', '13 भाषाओं में'),
+        ('raja', 'राजा मंत्री चोर सिपाही, अब फ़ोन पर! चेहरा पढ़ो, चोर पकड़ो। सीधा बचपन अनलॉक!', 'राजा मंत्री चोर सिपाही', 'बचपन अनलॉक! चोर पकड़ो'),
+        ('four', 'चार गोटी एक लाइन में, और सामने वाला आउट!', '4 इन अ रो', 'चार एक लाइन में, गेम ओवर!'),
+        ('sol', 'सॉलिटेयर। फुल चिल मोड!', 'सॉलिटेयर', 'फुल चिल मोड'),
+        ('nono', 'नंबर पढ़ो, छिपी तस्वीर निकालो। बड़े दिमाग़ वाली बात!', 'नोनोग्राम', 'नंबरों से छिपी तस्वीर'),
+        ('water', 'पाइप घुमाओ, पानी पहुँचाओ। कसम से, सुकून है!', 'वॉटर कनेक्ट', 'पाइप घुमाओ, सुकून पाओ'),
+        ('biz', 'बिज़नेस में जैकपॉट, सौदे, और ताज़ा ख़बरें। फुल बॉस वाली फ़ील!', 'बिज़नेस', 'फुल बॉस वाली फ़ील'),
+        ('block', 'ब्लॉक पज़ल में वाइल्ड कार्ड! फँस गए? अपना ब्लॉक खुद बनाओ!', 'ब्लॉक पज़ल', 'अपना ब्लॉक खुद बनाओ'),
+        ('brain', 'पाँच छोटे टेस्ट दो, और देखो, दिमाग़ की उम्र कितनी निकली!', 'दिमाग़ की उम्र', 'रोज़ 5 छोटे टेस्ट'),
+        ('outro', 'मास्टर जी! प्ले स्टोर से अभी डाउनलोड करो। चलो, दिखाओ अपना गेम!', 'Master G', 'Play Store से मुफ़्त डाउनलोड करो'),
+    ],
+    en=[
+        ('intro', 'Wait, stop scrolling! This is Master G. One app, twenty seven games!', 'Master G', '27 games, one app'),
+        ('home', 'Bored? Play solo, or bring the whole squad!', 'Solo or with the squad', 'In 13 languages'),
+        ('raja', 'Raja Mantri Chor Sipahi, now on your phone! Read the faces, catch the thief. Childhood, unlocked!', 'Raja Mantri Chor Sipahi', 'Read the faces, catch the thief'),
+        ('four', 'Four in a row, and it is game over for your rival!', '4 in a Row', 'Line up four. Game over!'),
+        ('sol', 'Solitaire. Full chill mode!', 'Solitaire', 'Full chill mode'),
+        ('nono', 'Read the numbers, reveal the hidden picture. Big brain energy!', 'Nonogram', 'Big brain energy'),
+        ('water', 'Turn the pipes, let the water flow. So satisfying!', 'Water Connect', 'So satisfying'),
+        ('biz', 'Business has a jackpot, deals, and breaking news. Total boss mode!', 'Business', 'Total boss mode'),
+        ('block', 'Block Puzzle has a wild card! Stuck? Draw your own block!', 'Block Puzzle', 'Stuck? Draw your own block'),
+        ('brain', 'Take five quick tests, and see how old your brain plays!', 'Brain Age', '5 quick tests a day'),
+        ('outro', 'Master G! Get it on the Play Store now. Come on, show us your game!', 'Master G', 'Free on the Play Store'),
+    ],
+)[LANG]
 CARDS = ('intro', 'outro')
 # width, height, screen box (x, y, w, h)
 FORMATS = {'vertical': (1080, 1920, (200, 372, 680, 1471)), 'landscape': (1920, 1080, (1300, 38, 464, 1004))}
@@ -58,10 +78,15 @@ def vo(id_):
     return next((f for f in (os.path.join(WORK, f'vo_{id_}.{e}') for e in ('mp3', 'wav', 'm4a')) if os.path.exists(f)), None)
 
 
+def on_beat(secs):
+    """Scenes last whole beats, so the picture changes with the music."""
+    return round(math.ceil(secs / beat.BEAT - .05) * beat.BEAT, 4)
+
+
 def plan():
     """Scene lengths: the usual ones, longer when a voice line needs it."""
     os.makedirs(WORK, exist_ok=True)
-    dur = {i: round(max(LENGTH[i], seconds(vo(i)) + .45 if vo(i) else 0), 2) for i, *_ in SCENES}
+    dur = {i: on_beat(max(LENGTH[i], seconds(vo(i)) + .4 if vo(i) else 0)) for i, *_ in SCENES}
     json.dump(dur, open(os.path.join(WORK, 'durations.json'), 'w'))
     print(dur, 'total', round(sum(dur.values()), 1))
 
@@ -101,8 +126,10 @@ def video():
     dur = json.load(open(os.path.join(WORK, 'durations.json')))
     os.makedirs(OUT, exist_ok=True)
     total = sum(dur.values())
+    music = os.path.join(WORK, 'beat.wav')
+    beat.make(music, total, round(dur['outro'] / beat.BEAT))
     for kind, (w, h, (x, y, sw, sh)) in FORMATS.items():
-        if len(sys.argv) > 2 and kind not in sys.argv[2:]:
+        if len(sys.argv) > 3 and kind not in sys.argv[3:]:
             continue
         # White rounded shape = the visible part of the phone screen.
         mask = os.path.join(WORK, f'mask_{kind}.png')
@@ -124,7 +151,7 @@ def video():
                     f'[1:v]scale={sw}:{sh}:flags=lanczos,format=rgba[s];[2:v]format=gray[m];[s][m]alphamerge[p];[0:v][p]overlay={x}:{y}:eof_action=repeat,{fade}[v]',
                     '-map', '[v]', *enc)
             parts.append(p)
-            if kind == 'vertical' and id_ not in CARDS:
+            if LANG == 'hi' and kind == 'vertical' and id_ not in CARDS:
                 shots = os.path.join(ROOT, 'puzzle_hub', 'store_assets', 'screens_3.3.0_hi')
                 os.makedirs(shots, exist_ok=True)
                 run('ffmpeg', '-y', '-ss', f'{d * .62:.2f}', '-i', p, '-frames:v', '1', '-update', '1', os.path.join(shots, f'{len(parts) - 1:02d}_{id_}.png'))
@@ -148,16 +175,16 @@ def video():
                 add(vo(id_), t + .2, 1.6, voices)
             t += dur[id_]
         fmt = 'aformat=sample_rates=48000:channel_layouts=stereo'
-        chain.append(f'[1:a]{fmt},atrim=0:{total},volume=0.8,afade=t=out:st={total - 1.5}:d=1.5[mu]')
+        chain.append(f'[1:a]{fmt},atrim=0:{total},volume=0.62,afade=t=out:st={total - 1.5}:d=1.5[mu]')
         base = '[mu]'
         if voices:
             chain.append(''.join(voices) + f'amix=inputs={len(voices)}:normalize=0,apad,atrim=0:{total},asplit[vo][key]')
-            chain.append('[mu][key]sidechaincompress=threshold=0.03:ratio=6:attack=60:release=350[duck]')
+            chain.append('[mu][key]sidechaincompress=threshold=0.03:ratio=5:attack=30:release=220[duck]')
             base = '[duck][vo]'
         n = len(hits) + (2 if voices else 1)
-        chain.append(base + ''.join(hits) + f'amix=inputs={n}:normalize=0:duration=longest,atrim=0:{total},alimiter=limit=0.95[out]')
-        final = os.path.join(OUT, f'MasterG_3.3.0_Hindi_{kind}.mp4')
-        run('ffmpeg', '-y', '-i', silent, '-stream_loop', '-1', '-i', os.path.join(ROOT, 'puzzle_hub', 'assets', 'audio', 'music_main.wav'), *args, '-filter_complex', ';'.join(chain),
+        chain.append(base + ''.join(hits) + f'amix=inputs={n}:normalize=0:duration=longest,atrim=0:{total},loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[out]')
+        final = os.path.join(OUT, f"MasterG_3.3.0_{dict(hi='Hindi', en='English')[LANG]}_{kind}.mp4")
+        run('ffmpeg', '-y', '-i', silent, '-i', music, *args, '-filter_complex', ';'.join(chain),
             '-map', '0:v', '-map', '[out]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{total}', final)
         print(final, seconds(final), 's', os.path.getsize(final) // 1024, 'KB')
 

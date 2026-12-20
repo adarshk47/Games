@@ -157,7 +157,7 @@ void main() {
     await AppThemeController.init();
     AppLayoutController.current.value = AppLayout.mountain;
     Rewards.reload();
-    I18n.lang.value = AppLang.hi;
+    I18n.lang.value = const String.fromEnvironment('PROMO_LANG') == 'en' ? AppLang.en : AppLang.hi;
     await BrainStore.setGroup(AgeGroup.a21);
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;

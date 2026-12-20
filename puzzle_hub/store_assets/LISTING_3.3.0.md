@@ -14,7 +14,8 @@ Paste each block into Play Console as it is. The app has **27 games** (older not
 🧠 Brain Age: a 4-minute Daily Check and 3 new tests
 🧱 Block Puzzle: a wild card – draw your own block
 🃏 4 in a Row, Solitaire, Nonogram and Water Connect
-🎨 A fresh new home screen and app icon
+🏔️ New home: a mountain trail, or a Travel layout with train, plane and bikes
+🎨 New app icon
 ```
 
 **hi-IN**
@@ -25,7 +26,8 @@ Paste each block into Play Console as it is. The app has **27 games** (older not
 🧠 दिमाग़ की उम्र: 4 मिनट का रोज़ का चेक और 3 नए टेस्ट
 🧱 ब्लॉक पज़ल: वाइल्ड कार्ड – अपना ब्लॉक खुद बनाओ
 🃏 4 इन अ रो, सॉलिटेयर, नोनोग्राम, वॉटर कनेक्ट
-🎨 नई होम स्क्रीन और नया आइकन
+🏔️ नया होम: पहाड़ वाला रास्ता, या ट्रेन, प्लेन और बाइक वाला सफ़र लेआउट
+🎨 नया ऐप आइकन
 ```
 
 ## 2. Name and short description
@@ -68,7 +70,8 @@ Paste each block into Play Console as it is. The app has **27 games** (older not
 • World and country leaderboards
 • Daily reward and daily quests
 • Leave a saved game half-way and carry on later
-• New Year, Makar Sankranti and many more themes and home layouts
+• Pick your home screen: a mountain trail with flying birds, or Travel, where the games ride in a train, a plane, trucks, bikes and boats
+• New Year, Makar Sankranti and many more themes
 
 🌍 13 LANGUAGES
 English, हिन्दी, Hinglish, తెలుగు, தமிழ், ਪੰਜਾਬੀ, भोजपुरी, मराठी, संस्कृतम्, Deutsch, Français, Español, Italiano
@@ -113,7 +116,8 @@ Draw a chit – who is the Chor today?
 • दुनिया और देश का लीडरबोर्ड
 • रोज़ का इनाम और डेली क्वेस्ट
 • सेव किया हुआ गेम बाद में वहीं से खेलो
-• नया साल, मकर संक्रांति और कई थीम और होम लेआउट
+• अपनी होम स्क्रीन चुनो: उड़ते पंछियों वाला पहाड़, या सफ़र, जहाँ गेम ट्रेन, प्लेन, ट्रक, बाइक और नाव में चलते हैं
+• नया साल, मकर संक्रांति और कई और थीम
 
 🌍 13 भाषाएँ – हिन्दी, भोजपुरी, मराठी, ਪੰਜਾਬੀ, తెలుగు, தமிழ், संस्कृतम्, English और अन्य
 
@@ -127,9 +131,10 @@ Draw a chit – who is the Chor today?
 |---|---|
 | App icon 512×512 | `puzzle_hub/store_assets/play_icon_512.png` |
 | Feature graphic 1024×500 | `puzzle_hub/store_assets/feature_graphic_1024x500.png` |
-| Phone screenshots (2–8), Hindi | `puzzle_hub/store_assets/screens_3.3.0_hi/` |
-| Promo video | Upload `Promo video/MasterG_3.3.0_Hindi_landscape.mp4` to YouTube (Public or Unlisted, ads off), paste the link |
-| Reels / Shorts / ads | `Promo video/MasterG_3.3.0_Hindi_vertical.mp4` |
+| Phone screenshots, Hindi | `puzzle_hub/store_assets/screens_3.3.0_hi/` (9 pictures, Play takes 8: leave out `04_sol.png`) |
+| Promo video, English listing | Upload `Promo video/MasterG_3.3.0_English_landscape.mp4` to YouTube (Public or Unlisted, ads off), paste the link |
+| Promo video, Hindi listing | The same with `Promo video/MasterG_3.3.0_Hindi_landscape.mp4` |
+| Reels / Shorts / ads | `Promo video/MasterG_3.3.0_Hindi_vertical.mp4`, `Promo video/MasterG_3.3.0_English_vertical.mp4` |
 
 Order in Play Console: Grow users → Store presence → Main store listing → English; then Manage translations → Hindi.
 The icon there is separate from the icon inside the app: upload both with the same release.
