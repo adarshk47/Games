@@ -93,7 +93,7 @@ def plan():
 
 def fit(text, size, width):
     """Font size that keeps [text] about inside [width] pixels."""
-    return min(size, int(width / (0.41 * len(text))))
+    return min(size, int(width / ((0.41 if LANG == 'hi' else 0.56) * len(text))))
 
 
 def card(kind, id_, title, sub):
