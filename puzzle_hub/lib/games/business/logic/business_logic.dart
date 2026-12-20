@@ -58,17 +58,29 @@ class Biz {
 
   static const kismatCards = 10;
   static const khazanaCards = 10;
+
+  /// Extra cards per pile, the jail fee and how often the market changes in
+  /// a [BusinessGame.plus] game.
+  static const plusCards = 5;
+  static const jailFee = 500;
+  static const newsEvery = 4;
 }
+
+/// Market news of a plus game, in force for one round: [festival] city rents
+/// double, [sale] houses at half price, [strike] transport is free to land
+/// on, [bonus] double salary at Start, [taxFree] no taxes.
+enum BizNews { festival, sale, strike, bonus, taxFree }
 
 enum Phase { roll, buy, over }
 
 /// One move. Encoded as an int for online logs: `seat * 1000 + code`.
-/// Codes: 0 roll, 1 buy, 2 skip buying, 100+sq build, 200+sq sell a house.
+/// Codes: 0 roll, 1 buy, 2 skip buying, 3 pay to leave jail, 100+sq build, 200+sq sell a house.
 class BizAction {
   const BizAction(this.seat, this.code);
   const BizAction.roll(this.seat) : code = 0;
   const BizAction.buy(this.seat) : code = 1;
   const BizAction.skip(this.seat) : code = 2;
+  const BizAction.payJail(this.seat) : code = 3;
   BizAction.build(this.seat, int sq) : code = 100 + sq;
   BizAction.sell(this.seat, int sq) : code = 200 + sq;
   final int seat, code;
@@ -94,18 +106,23 @@ class BizEvent {
   bool built = false;
   bool sold = false;
   bool bankrupt = false;
+  int? jackpot; // Club jackpot won
+  bool startBonus = false; // landed exactly on Start
+  bool jailPaid = false;
+  int? dealWith; // seat that sold a property to this one
 }
 
 class BusinessGame {
-  BusinessGame({required this.players, required this.seed, this.maxRounds = 0})
+  BusinessGame({required this.players, required this.seed, this.maxRounds = 0, this.plus = false})
       : money = List.filled(players, Biz.startMoney),
         pos = List.filled(players, 0),
         jailTurns = List.filled(players, 0),
         out = List.filled(players, false) {
     assert(players >= 2 && players <= 4);
     final r = math.Random(seed ^ 0x5eed);
-    _kismat = List.generate(Biz.kismatCards, (i) => i)..shuffle(r);
-    _khazana = List.generate(Biz.khazanaCards, (i) => i)..shuffle(r);
+    final extra = plus ? Biz.plusCards : 0;
+    _kismat = List.generate(Biz.kismatCards + extra, (i) => i)..shuffle(r);
+    _khazana = List.generate(Biz.khazanaCards + extra, (i) => i)..shuffle(r);
   }
 
   final int players, seed;
@@ -113,6 +130,15 @@ class BusinessGame {
   /// 0 = play until one player is left; otherwise the richest player after
   /// this many rounds wins.
   final int maxRounds;
+
+  /// The richer rules: Club jackpot, market news, deals between players,
+  /// paying to leave jail and extra cards. Online games stay without them –
+  /// every phone must play by the same rules, also older app versions.
+  final bool plus;
+
+  /// Taxes, fees and fines waiting on the Club square.
+  int pot = 0;
+  BizNews? news;
 
   final List<int> money, pos, jailTurns;
   final List<bool> out;
@@ -170,10 +196,11 @@ class BusinessGame {
     if (o < 0) return 0;
     switch (b.kind) {
       case Sq.city:
-        final base = b.price ~/ 10;
+        final base = b.price ~/ 10 * (news == BizNews.festival ? 2 : 1);
         if (houses[sq] == 0) return ownsGroup(o, b.group) ? base * 2 : base;
         return base * Biz._rentLevels[houses[sq]];
       case Sq.transport:
+        if (news == BizNews.strike) return 0;
         return 250 * (1 << (ownedOfKind(o, Sq.transport) - 1));
       case Sq.utility:
         return roll * (ownedOfKind(o, Sq.utility) == 2 ? 100 : 40);
@@ -182,10 +209,13 @@ class BusinessGame {
     }
   }
 
+  /// What a house costs right now (half price during a [BizNews.sale]).
+  int buildCost(int sq) => news == BizNews.sale ? Biz.houseCost(sq) ~/ 2 : Biz.houseCost(sq);
+
   /// Squares where [p] may build now (whole group owned, below a hotel).
   List<int> buildable(int p) => [
         for (var s = 0; s < Biz.size; s++)
-          if (owner[s] == p && Biz.board[s].kind == Sq.city && houses[s] < 4 && ownsGroup(p, Biz.board[s].group) && money[p] >= Biz.houseCost(s)) s,
+          if (owner[s] == p && Biz.board[s].kind == Sq.city && houses[s] < 4 && ownsGroup(p, Biz.board[s].group) && money[p] >= buildCost(s)) s,
       ];
 
   bool apply(BizAction a) {
@@ -194,6 +224,7 @@ class BusinessGame {
       0 => phase == Phase.roll && _roll(a.seat),
       1 => phase == Phase.buy && _buy(a.seat),
       2 => phase == Phase.buy && _skip(a.seat),
+      3 => phase == Phase.roll && _payJail(a.seat),
       >= 100 && < 100 + Biz.size => phase == Phase.roll && _build(a.seat, a.code - 100),
       >= 200 && < 200 + Biz.size => phase == Phase.roll && _sell(a.seat, a.code - 200),
       _ => false,
@@ -243,7 +274,7 @@ class BusinessGame {
     e.from = pos[p];
     final to = (pos[p] + steps) % Biz.size;
     if (steps > 0 && to < pos[p]) {
-      money[p] += Biz.salary;
+      money[p] += salaryNow;
       e.passedStart = true;
     }
     pos[p] = to;
@@ -252,13 +283,15 @@ class BusinessGame {
 
   void _moveTo(int p, int to, BizEvent e, {bool salary = true}) {
     if (salary && to < pos[p]) {
-      money[p] += Biz.salary;
+      money[p] += salaryNow;
       e.passedStart = true;
     }
     e.from ??= pos[p];
     pos[p] = to;
     e.to = to;
   }
+
+  int get salaryNow => news == BizNews.bonus ? Biz.salary * 2 : Biz.salary;
 
   void _toJail(int p, BizEvent e) {
     e.from ??= pos[p];
@@ -286,22 +319,31 @@ class BusinessGame {
           _pay(p, r, to: o, e: e);
         }
       case Sq.tax:
-        _pay(p, b.amount, e: e);
+        if (news != BizNews.taxFree) _pay(p, b.amount, e: e);
       case Sq.goJail:
         _toJail(p, e);
       case Sq.kismat:
         if (depth == 0) _card(p, kismat: true, roll: roll, e: e);
       case Sq.khazana:
         if (depth == 0) _card(p, kismat: false, roll: roll, e: e);
-      case Sq.start:
-      case Sq.jail:
       case Sq.club:
+        if (pot > 0) {
+          money[p] += pot;
+          e.jackpot = pot;
+          pot = 0;
+        }
+      case Sq.start:
+        if (plus) {
+          money[p] += Biz.salary;
+          e.startBonus = true;
+        }
+      case Sq.jail:
         break;
     }
   }
 
   void _card(int p, {required bool kismat, required int roll, required BizEvent e}) {
-    final id = kismat ? _kismat[_kismatNext++ % Biz.kismatCards] : _khazana[_khazanaNext++ % Biz.khazanaCards];
+    final id = kismat ? _kismat[_kismatNext++ % _kismat.length] : _khazana[_khazanaNext++ % _khazana.length];
     e.card = kismat ? id : 100 + id;
     void gain(int v) {
       money[p] += v;
@@ -345,6 +387,26 @@ class BusinessGame {
           }
         case 8:
           gain(1000);
+        case 10: // film shooting: 300 per property
+          gain(300 * owner.where((o) => o == p).length);
+        case 11: // a free house on a full colour group, or cash
+          final free = [
+            for (var s = 0; s < Biz.size; s++)
+              if (owner[s] == p && Biz.board[s].kind == Sq.city && houses[s] < 4 && ownsGroup(p, Biz.board[s].group)) s,
+          ];
+          if (free.isEmpty) {
+            gain(1000);
+          } else {
+            houses[free.reduce((a, b) => houses[a] <= houses[b] ? a : b)]++;
+          }
+        case 12: // straight to the Club and its jackpot
+          _moveTo(p, 18, e, salary: false);
+          _land(p, roll, e, depth: 1);
+        case 13: // share market falls: a tenth of the cash
+          _pay(p, money[p] ~/ 10, e: e);
+        case 14: // the richest other player gives 500
+          final others = [for (var q = 0; q < players; q++) if (q != p && !out[q]) q]..sort((a, b) => money[b].compareTo(money[a]));
+          e.got = (e.got ?? 0) + _collect(others.first, 500, p);
         default:
           _pay(p, 500, e: e);
       }
@@ -370,6 +432,18 @@ class BusinessGame {
           }
         case 8:
           gain(1500);
+        case 10:
+          gain(1200);
+        case 11: // electricity bill: 100 per property
+          _pay(p, 100 * owner.where((o) => o == p).length, e: e);
+        case 12: // your team won: everyone pays 300
+          for (var q = 0; q < players; q++) {
+            if (q != p && !out[q]) e.got = (e.got ?? 0) + _collect(q, 300, p);
+          }
+        case 13: // bank interest: a tenth of the cash, at most 2000
+          gain(math.min(2000, money[p] ~/ 10));
+        case 14: // donation
+          _pay(p, 400, e: e);
         default:
           gain(250);
       }
@@ -383,7 +457,11 @@ class BusinessGame {
     _raise(p, amount);
     final paid = math.min(amount, money[p]);
     money[p] -= paid;
-    if (to != null) money[to] += paid;
+    if (to != null) {
+      money[to] += paid;
+    } else if (plus) {
+      pot += paid;
+    }
     e
       ..paid = (e.paid ?? 0) + paid
       ..paidTo = to;
@@ -457,9 +535,74 @@ class BusinessGame {
     return true;
   }
 
+  bool _payJail(int p) {
+    if (!plus || jailTurns[p] == 0 || money[p] < Biz.jailFee) return false;
+    money[p] -= Biz.jailFee;
+    pot += Biz.jailFee;
+    jailTurns[p] = 0;
+    last = BizEvent(p)
+      ..jailPaid = true
+      ..to = pos[p];
+    return true;
+  }
+
+  // ------------------------------------------------------------------ deals
+
+  /// Properties [p] could buy from other players now (nothing built in the
+  /// colour group).
+  List<int> dealable(int p) => [
+        if (plus)
+          for (var s = 0; s < Biz.size; s++)
+            if (owner[s] >= 0 && owner[s] != p && !(Biz.board[s].kind == Sq.city && Biz.groupSquares(Biz.board[s].group).any((x) => houses[x] > 0))) s,
+      ];
+
+  /// The least the owner of [sq] (a computer player) sells it to [buyer] for:
+  /// more when it would complete the buyer's colours or break the owner's.
+  int askingPrice(int sq, int buyer) {
+    final b = Biz.board[sq];
+    var times = 15; // tenths of the price
+    if (b.kind == Sq.city) {
+      final group = Biz.groupSquares(b.group);
+      if (group.every((s) => s == sq || owner[s] == buyer)) times = 25;
+      final mine = group.where((s) => owner[s] == owner[sq]).length;
+      if (mine == group.length) times = 40;
+    } else {
+      times = 20;
+    }
+    return b.price * times ~/ 10;
+  }
+
+  /// [buyer] (to move, before rolling) gets [sq] from its owner for [price].
+  /// Offline only: deals are not part of the action [log].
+  bool deal(int buyer, int sq, int price) {
+    if (phase != Phase.roll || price <= 0 || money[buyer] < price || out[buyer] || !dealable(buyer).contains(sq)) return false;
+    final from = owner[sq];
+    money[buyer] -= price;
+    money[from] += price;
+    owner[sq] = buyer;
+    last = BizEvent(buyer)
+      ..dealWith = from
+      ..paid = price
+      ..to = sq;
+    return true;
+  }
+
+  /// What computer player [p] would offer the human ([human]) for the one
+  /// city missing from its colours; null when there is no such deal.
+  (int sq, int price)? botOffer(int p, {int human = 0}) {
+    for (final s in dealable(p).reversed) {
+      final b = Biz.board[s];
+      if (owner[s] != human || b.kind != Sq.city) continue;
+      if (!Biz.groupSquares(b.group).every((x) => x == s || owner[x] == p)) continue;
+      final price = b.price * 2;
+      if (money[p] - price >= 1500) return (s, price);
+    }
+    return null;
+  }
+
   bool _build(int p, int s) {
     if (!buildable(p).contains(s)) return false;
-    money[p] -= Biz.houseCost(s);
+    money[p] -= buildCost(s);
     houses[s]++;
     last = BizEvent(p)
       ..built = true
@@ -492,12 +635,18 @@ class BusinessGame {
     var n = turn;
     do {
       n = (n + 1) % players;
-      if (n == 0) round++;
+      if (n == 0) {
+        round++;
+        if (plus) _changeNews();
+      }
     } while (out[n]);
     turn = n;
     phase = Phase.roll;
     if (maxRounds > 0 && round > maxRounds) phase = Phase.over;
   }
+
+  /// New market news every [Biz.newsEvery] rounds, for one round.
+  void _changeNews() => news = round % Biz.newsEvery == 0 ? BizNews.values[math.Random(seed * 31 + round).nextInt(BizNews.values.length)] : null;
 
   // ------------------------------------------------------------------ bot
 
@@ -518,10 +667,11 @@ class BusinessGame {
       if (level == 0) want = money[p] >= price && (seed + _rolls) % 3 != 0;
       return want ? BizAction.buy(p) : BizAction.skip(p);
     }
+    if (plus && jailTurns[p] > 0 && money[p] >= (level == 0 ? 6000 : 3000)) return BizAction.payJail(p);
     // Build before rolling when rich enough.
     if (level > 0) {
       final keep = level == 1 ? 3000 : 2000;
-      final opts = buildable(p).where((s) => money[p] - Biz.houseCost(s) >= keep).toList()
+      final opts = buildable(p).where((s) => money[p] - buildCost(s) >= keep).toList()
         ..sort((a, b) => houses[a].compareTo(houses[b]));
       if (opts.isNotEmpty) return BizAction.build(p, opts.first);
     }

@@ -102,6 +102,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     expect(find.byKey(const ValueKey('brain_start')), findsOneWidget);
     final practise = find.byKey(const ValueKey('practice_math'));
+    await t.scrollUntilVisible(practise, 200, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(practise);
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(practise);

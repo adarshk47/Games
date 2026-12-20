@@ -19,6 +19,9 @@ Duration Function(BrainTest t) brainTestDuration = (t) => switch (t) {
       BrainTest.pattern => const Duration(seconds: 60),
       BrainTest.odd => const Duration(seconds: 30),
       BrainTest.compare => const Duration(seconds: 30),
+      BrainTest.arrows => const Duration(seconds: 30),
+      BrainTest.nback => const Duration(seconds: 45),
+      BrainTest.mirror => const Duration(seconds: 30),
       _ => Duration.zero,
     };
 
@@ -599,6 +602,134 @@ class _CompareTestState extends _TimedState<CompareTest> {
           _bigText(tr('brain.compare.ask'), size: 22),
         ]),
         choiceGrid([_q.left, _q.right], _q.bigger),
+      );
+}
+
+// ---------------------------------------------------------------- arrows
+
+/// Tap the side the middle arrow points to.
+class ArrowsTest extends StatefulWidget {
+  const ArrowsTest({super.key, required this.onDone, this.random});
+  final ScoreCallback onDone;
+  final math.Random? random;
+
+  @override
+  State<ArrowsTest> createState() => _ArrowsTestState();
+}
+
+class _ArrowsTestState extends _TimedState<ArrowsTest> {
+  @override
+  BrainTest get test => BrainTest.arrows;
+  @override
+  ScoreCallback get onDone => widget.onDone;
+
+  late final math.Random _r = widget.random ?? math.Random();
+  late ArrowsQ _q = ArrowsQ.make(_r, 0);
+
+  @override
+  void next() => _q = ArrowsQ.make(_r, correct);
+
+  @override
+  Widget build(BuildContext context) => frame(
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          _bigText(tr('brain.arrows.ask'), size: 20),
+          const SizedBox(height: 24),
+          FittedBox(child: _bigText(_q.text, color: Pal.gold, size: 46)),
+        ]),
+        choiceGrid(const ['←', '→'], _q.left ? 0 : 1),
+      );
+}
+
+// ---------------------------------------------------------------- two back
+
+/// Pictures one after another: same as the one two before, or different?
+class NBackTest extends StatefulWidget {
+  const NBackTest({super.key, required this.onDone, this.random});
+  final ScoreCallback onDone;
+  final math.Random? random;
+
+  @override
+  State<NBackTest> createState() => _NBackTestState();
+}
+
+class _NBackTestState extends _TimedState<NBackTest> {
+  @override
+  BrainTest get test => BrainTest.nback;
+  @override
+  ScoreCallback get onDone => widget.onDone;
+
+  late final NBackStream _s = NBackStream(widget.random ?? math.Random());
+
+  /// The first two pictures are shown openly, then only the newest.
+  bool _ready = false;
+
+  @override
+  void next() => _s.advance();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) {
+      return frame(
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          _bigText(tr('brain.nback.first'), size: 20),
+          const SizedBox(height: 20),
+          _bigText('${_s.items[0]}   ${_s.items[1]}', size: 64),
+        ]),
+        PremiumButton(key: const ValueKey('nback_ready'), label: tr('brain.nback.ready'), icon: Icons.arrow_forward_rounded, onTap: () => setState(() => _ready = true)),
+      );
+    }
+    return frame(
+      Column(mainAxisSize: MainAxisSize.min, children: [
+        _bigText(tr('brain.nback.ask'), size: 20),
+        const SizedBox(height: 16),
+        TweenAnimationBuilder<double>(
+          key: ValueKey(_s.items.length),
+          tween: Tween(begin: 0.6, end: 1),
+          duration: const Duration(milliseconds: 180),
+          builder: (_, v, child) => Transform.scale(scale: v, child: child),
+          child: _bigText(_s.items.last, size: 84),
+        ),
+      ]),
+      choiceGrid([tr('brain.nback.same'), tr('brain.nback.different')], _s.same ? 0 : 1),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- mirror
+
+/// A turned letter: is it real or seen in a mirror?
+class MirrorTest extends StatefulWidget {
+  const MirrorTest({super.key, required this.onDone, this.random});
+  final ScoreCallback onDone;
+  final math.Random? random;
+
+  @override
+  State<MirrorTest> createState() => _MirrorTestState();
+}
+
+class _MirrorTestState extends _TimedState<MirrorTest> {
+  @override
+  BrainTest get test => BrainTest.mirror;
+  @override
+  ScoreCallback get onDone => widget.onDone;
+
+  late final math.Random _r = widget.random ?? math.Random();
+  late MirrorQ _q = MirrorQ.make(_r, 0);
+
+  @override
+  void next() => _q = MirrorQ.make(_r, correct);
+
+  @override
+  Widget build(BuildContext context) => frame(
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          _bigText(tr('brain.mirror.ask'), size: 20),
+          const SizedBox(height: 20),
+          Transform.rotate(
+            angle: _q.eighths * math.pi / 4,
+            child: Transform.flip(flipX: _q.mirrored, child: _bigText(_q.letter, color: Pal.gold, size: 110)),
+          ),
+        ]),
+        choiceGrid([tr('brain.mirror.real'), tr('brain.mirror.mirror')], _q.mirrored ? 1 : 0),
       );
 }
 

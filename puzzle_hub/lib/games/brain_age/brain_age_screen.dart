@@ -21,6 +21,9 @@ const _testIcons = {
   BrainTest.grid: '🟦',
   BrainTest.odd: '🔍',
   BrainTest.compare: '⚖️',
+  BrainTest.arrows: '🏹',
+  BrainTest.nback: '🔁',
+  BrainTest.mirror: '🪞',
 };
 
 String _unit(BrainTest t, double v) => switch (t) {
@@ -31,9 +34,9 @@ String _unit(BrainTest t, double v) => switch (t) {
       _ => tr('brain.unit.correct', {'n': v % 1 == 0 ? v.round() : v.toStringAsFixed(1)}),
     };
 
-/// Brain Age: pick your age group, take 9 quick tests (reaction, memory,
-/// mental math, colour-word focus, patterns, order, grid, odd one out, compare) and see how your brain compares
-/// with your age group. Every test ends with a tip that teaches a technique.
+/// Brain Age: pick your age group, take the Daily Check (5 of the 12 tests, a
+/// new mix every day) or the full check, and see how your brain compares with
+/// your age group. Every test ends with a tip that teaches a technique.
 class BrainAgeScreen extends StatefulWidget {
   const BrainAgeScreen({super.key});
 
@@ -157,12 +160,23 @@ class _BrainAgeScreenState extends State<BrainAgeScreen> {
       const SizedBox(height: 14),
       PremiumButton(
         key: const ValueKey('brain_start'),
-        label: tr('brain.start_full'),
-        icon: Icons.psychology_rounded,
+        label: tr('brain.start_daily'),
+        icon: Icons.today_rounded,
         color: _accent,
-        onTap: () => _run(BrainTest.values),
+        onTap: () => _run(dailyBrainTests(DateTime.now())),
       ),
       const SizedBox(height: 6),
+      Text('${[for (final t in dailyBrainTests(DateTime.now())) _testIcons[t]!].join('  ')}   ${tr('brain.daily_time')}',
+          textAlign: TextAlign.center, style: const TextStyle(color: Pal.textDim, fontSize: 12)),
+      const SizedBox(height: 10),
+      PremiumButton(
+        key: const ValueKey('brain_start_full'),
+        label: tr('brain.start_full'),
+        icon: Icons.psychology_rounded,
+        compact: true,
+        onTap: () => _run(BrainTest.values),
+      ),
+      const SizedBox(height: 4),
       Text(tr('brain.full_time'), textAlign: TextAlign.center, style: const TextStyle(color: Pal.textDim, fontSize: 12)),
       const SizedBox(height: 14),
       _history(h),
@@ -251,7 +265,8 @@ class _BrainRunScreenState extends State<BrainRunScreen> {
   bool _saved = false;
 
   BrainTest get _t => widget.tests[_i];
-  bool get _full => widget.tests.length == BrainTest.values.length;
+  /// A check that gives a brain age (daily or full), not practice of one test.
+  bool get _full => widget.tests.length > 1;
   BrainResult get _result => BrainResult(group: widget.group, scores: _scores, at: DateTime.now());
 
   void _done(double score) {
@@ -295,6 +310,9 @@ class _BrainRunScreenState extends State<BrainRunScreen> {
         BrainTest.grid => GridTest(onDone: _done),
         BrainTest.odd => OddTest(onDone: _done),
         BrainTest.compare => CompareTest(onDone: _done),
+        BrainTest.arrows => ArrowsTest(onDone: _done),
+        BrainTest.nback => NBackTest(onDone: _done),
+        BrainTest.mirror => MirrorTest(onDone: _done),
       };
 
   Widget _card({required String emoji, required String title, required List<Widget> children, required String button, required VoidCallback onTap, Key? key}) =>

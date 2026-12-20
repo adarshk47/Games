@@ -22,18 +22,24 @@ String describeBiz(BusinessGame g, int seat, BizAction a, BizEvent e, String Fun
   String money(int v) => BizNames.money(v, world: world);
   final who = name(seat);
   if (e.bankrupt) return tr('biz.bankrupt', {'name': who});
+  if (e.dealWith != null) {
+    return tr('biz.deal_done', {'name': who, 'sq': BizNames.square(e.to!, world: world), 'from': name(e.dealWith!), 'm': money(e.paid!)});
+  }
+  if (e.jailPaid) return tr('biz.jail_paid', {'name': who, 'm': money(Biz.jailFee)});
   if (e.bought) return tr('biz.bought', {'name': who, 'sq': BizNames.square(e.to!, world: world)});
   if (e.built) return tr('biz.built', {'name': who, 'sq': BizNames.square(e.to!, world: world)});
   if (a.code == 2) return tr('biz.skipped', {'name': who});
   if (e.jailWait) return tr('biz.left_jail', {'name': who});
   final parts = <String>[];
   if (e.d1 != null) parts.add(tr('biz.rolled', {'name': who, 'a': e.d1!, 'b': e.d2!}));
-  if (e.passedStart) parts.add(tr('biz.salary', {'m': money(Biz.salary)}));
+  if (e.passedStart) parts.add(tr('biz.salary', {'m': money(g.salaryNow)}));
+  if (e.startBonus) parts.add(tr('biz.start_bonus', {'m': money(Biz.salary)}));
   if (e.toJail) parts.add(tr('biz.to_jail'));
   if (e.card != null) parts.add('${e.card! < 100 ? '❓' : '💰'} ${bizCardText(e.card!, world: world)}');
   if ((e.paid ?? 0) > 0) {
     parts.add(e.paidTo != null ? tr('biz.paid_rent', {'m': money(e.paid!), 'name': name(e.paidTo!)}) : tr('biz.paid', {'m': money(e.paid!)}));
   }
+  if (e.jackpot != null) parts.add(tr('biz.jackpot', {'m': money(e.jackpot!)}));
   if (g.phase == Phase.buy && g.turn == seat) {
     parts.add(tr('biz.can_buy', {'sq': BizNames.square(g.pos[seat], world: world), 'm': money(Biz.board[g.pos[seat]].price)}));
   } else if (g.turn == seat && g.phase == Phase.roll && !e.toJail && e.d1 != null) {
@@ -165,8 +171,11 @@ class BusinessPlayScreen extends StatefulWidget {
 }
 
 class _BusinessPlayScreenState extends State<BusinessPlayScreen> {
-  late final BusinessGame _g = BusinessGame(players: widget.players, seed: widget.seed, maxRounds: widget.maxRounds);
+  late final BusinessGame _g = BusinessGame(players: widget.players, seed: widget.seed, maxRounds: widget.maxRounds, plus: true);
   Timer? _bot;
+
+  /// Round in which each computer player last asked to buy from the player.
+  final Map<int, int> _offered = {};
   bool _ended = false;
   String _msg = '';
 
@@ -197,14 +206,47 @@ class _BusinessPlayScreenState extends State<BusinessPlayScreen> {
     if (!_isBot(_g.turn)) return;
     _bot = Timer(BusinessPlayScreen.botDelay, () {
       if (!mounted || _g.phase == Phase.over || !_isBot(_g.turn)) return;
+      if (_maybeOffer(_g.turn)) return;
       _act(_g.botAction(widget.level));
     });
   }
 
+  /// A computer player that misses one city of a colour asks to buy it from
+  /// the player (at most every 5 rounds). True while the question is open.
+  bool _maybeOffer(int bot) {
+    if (_g.phase != Phase.roll || _g.out[0] || _g.round - (_offered[bot] ?? -9) < 5) return false;
+    final offer = _g.botOffer(bot);
+    if (offer == null) return false;
+    _offered[bot] = _g.round;
+    final (sq, price) = offer;
+    AppAudio.play(Sound.pop);
+    showPremiumDialog(
+      context,
+      emoji: '🤝',
+      title: tr('biz.deals'),
+      message: tr('biz.offer', {'name': _name(bot), 'sq': BizNames.square(sq, world: widget.world), 'm': _money(price)}),
+      actions: [
+        DialogAction(tr('biz.sell_no'), _drive, primary: true),
+        DialogAction(tr('biz.sell_yes'), () => _deal(bot, sq, price)),
+      ],
+    );
+    return true;
+  }
+
+  void _deal(int buyer, int sq, int price) {
+    if (!mounted || !_g.deal(buyer, sq, price)) return;
+    AppAudio.play(Sound.coins);
+    setState(() => _msg = describeBiz(_g, buyer, BizAction(buyer, 999), _g.last, _name, world: widget.world));
+    _drive();
+  }
+
   void _act(BizAction a) {
     final seat = _g.turn;
+    final news = _g.news;
     if (!_g.apply(a)) return;
     final e = _g.last;
+    if (_g.news != null && _g.news != news) AppAudio.play(Sound.swoosh);
+    if (e.jackpot != null) AppAudio.play(Sound.coins);
     switch (a.code) {
       case 0:
         AppAudio.play(Sound.dice);
@@ -240,6 +282,65 @@ class _BusinessPlayScreenState extends State<BusinessPlayScreen> {
       message: _cardText(id),
       dismissible: true,
       actions: [DialogAction(tr('common.ok'), () {}, primary: true)],
+    );
+  }
+
+  /// Buying from another player: the computer names its price, a friend is
+  /// asked (twice the price) and can refuse.
+  void _openDeals() {
+    final seat = _g.turn;
+    final list = _g.dealable(seat);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF1B1245),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheet) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.7),
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
+            Text('🤝 ${tr('biz.deals')}', style: const TextStyle(color: Pal.text, fontSize: 18, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(tr(list.isEmpty ? 'biz.deals_none' : 'biz.deals_help'), style: const TextStyle(color: Pal.textDim, fontSize: 12)),
+            const SizedBox(height: 8),
+            for (final s in list) _dealRow(sheet, seat, s),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _dealRow(BuildContext sheet, int seat, int s) {
+    final b = Biz.board[s];
+    final owner = _g.owner[s];
+    final price = _isBot(owner) ? _g.askingPrice(s, seat) : b.price * 2;
+    final sq = BizNames.square(s, world: widget.world);
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      leading: Container(width: 14, height: 30, color: b.kind == Sq.city ? bizGroupColors[b.group] : Colors.white54),
+      title: Text(sq, style: const TextStyle(color: Pal.text, fontWeight: FontWeight.w700)),
+      subtitle: Text('${tr('biz.owner')}: ${_name(owner)}', style: const TextStyle(color: Pal.textDim, fontSize: 12)),
+      trailing: FilledButton(
+        key: ValueKey('biz_deal_$s'),
+        onPressed: _g.money[seat] < price
+            ? null
+            : () {
+                Navigator.of(sheet).pop();
+                if (_isBot(owner)) return _deal(seat, s, price);
+                showPremiumDialog(
+                  context,
+                  emoji: '🤝',
+                  title: tr('biz.deals'),
+                  message: tr('biz.ask_friend', {'from': _name(owner), 'sq': sq, 'name': _name(seat), 'm': _money(price)}),
+                  actions: [
+                    DialogAction(tr('biz.sell_no'), () {}, primary: true),
+                    DialogAction(tr('biz.sell_yes'), () => _deal(seat, s, price)),
+                  ],
+                );
+              },
+        child: Text(tr('biz.buy', {'m': _money(price)})),
+      ),
     );
   }
 
@@ -282,7 +383,7 @@ class _BusinessPlayScreenState extends State<BusinessPlayScreen> {
                           _act(BizAction.build(seat, s));
                           set(() {});
                         },
-                        child: Text(tr('biz.build_for', {'m': _money(Biz.houseCost(s))})),
+                        child: Text(tr('biz.build_for', {'m': _money(_g.buildCost(s))})),
                       ),
                   ]),
                 ),
@@ -354,6 +455,12 @@ class _BusinessPlayScreenState extends State<BusinessPlayScreen> {
     });
   }
 
+  /// The buttons in the middle of the board, small enough for narrow phones.
+  Widget _controls(List<Widget> buttons) => Theme(
+        data: Theme.of(context).copyWith(visualDensity: VisualDensity.compact, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
+        child: Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 4, children: buttons),
+      );
+
   Widget _center() {
     final seat = _g.turn;
     final human = !_isBot(seat) && _g.phase != Phase.over;
@@ -381,14 +488,30 @@ class _BusinessPlayScreenState extends State<BusinessPlayScreen> {
         const SizedBox(height: 4),
         Expanded(
           child: SingleChildScrollView(
-            child: Text(_msg,
-                key: const ValueKey('biz_msg'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF1B1B2F), fontSize: 12, fontWeight: FontWeight.w600, height: 1.3)),
+            child: Column(children: [
+              if (_g.pot > 0)
+                Text('🎉 ${tr('biz.pot', {'m': _money(_g.pot)})}',
+                    key: const ValueKey('biz_pot'),
+                    style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w900, fontSize: 12)),
+              if (_g.news != null)
+                Container(
+                  key: const ValueKey('biz_news'),
+                  margin: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: const Color(0xFFFFF3C4), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFF59E0B))),
+                  child: Text(tr('biz.news.${_g.news!.name}'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Color(0xFF7C2D12), fontWeight: FontWeight.w800, fontSize: 11.5, height: 1.2)),
+                ),
+              Text(_msg,
+                  key: const ValueKey('biz_msg'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Color(0xFF1B1B2F), fontSize: 12, fontWeight: FontWeight.w600, height: 1.3)),
+            ]),
           ),
         ),
         if (human && _g.phase == Phase.buy)
-          Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 4, children: [
+          _controls([
             FilledButton(
               key: const ValueKey('biz_buy'),
               style: FilledButton.styleFrom(backgroundColor: _tint),
@@ -398,7 +521,7 @@ class _BusinessPlayScreenState extends State<BusinessPlayScreen> {
             OutlinedButton(key: const ValueKey('biz_skip'), onPressed: () => _act(BizAction.skip(seat)), child: Text(tr('biz.skip'))),
           ])
         else if (human && _g.phase == Phase.roll)
-          Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 4, children: [
+          _controls([
             FilledButton.icon(
               key: const ValueKey('biz_roll'),
               style: FilledButton.styleFrom(backgroundColor: _tint),
@@ -411,6 +534,14 @@ class _BusinessPlayScreenState extends State<BusinessPlayScreen> {
               onPressed: _g.buildable(seat).isEmpty && !_g.houses.any((h) => h > 0) ? null : _openBuild,
               child: Text('🏠 ${tr('biz.build')}'),
             ),
+            if (_g.dealable(seat).isNotEmpty)
+              OutlinedButton(key: const ValueKey('biz_deals'), onPressed: _openDeals, child: Text('🤝 ${tr('biz.deals')}')),
+            if (_g.jailTurns[seat] > 0 && _g.money[seat] >= Biz.jailFee)
+              OutlinedButton(
+                key: const ValueKey('biz_pay_jail'),
+                onPressed: () => _act(BizAction.payJail(seat)),
+                child: Text('🔓 ${tr('biz.pay_jail', {'m': _money(Biz.jailFee)})}'),
+              ),
           ]),
       ]),
     );

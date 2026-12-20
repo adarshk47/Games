@@ -42,8 +42,22 @@ enum AgeGroup {
   }
 }
 
-/// The nine quick tests of one Brain Age check.
-enum BrainTest { reaction, memory, math, stroop, pattern, order, grid, odd, compare }
+/// The quick tests. The Daily Check takes five of them, the full check all.
+enum BrainTest { reaction, memory, math, stroop, pattern, order, grid, odd, compare, arrows, nback, mirror }
+
+/// Today's five tests: a new mix every day, never two that train the same
+/// thing, and every test comes up at least once every three days.
+List<BrainTest> dailyBrainTests(DateTime day) {
+  const areas = [
+    [BrainTest.reaction, BrainTest.arrows, BrainTest.stroop], // speed and focus
+    [BrainTest.memory, BrainTest.nback, BrainTest.grid], // memory
+    [BrainTest.math, BrainTest.compare], // numbers
+    [BrainTest.pattern, BrainTest.mirror], // logic and space
+    [BrainTest.order, BrainTest.odd], // searching
+  ];
+  final n = DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+  return [for (final (i, a) in areas.indexed) a[(n + i) % a.length]];
+}
 
 /// Rough norms for each test per age group (mean, sd), from typical results
 /// of these classic tasks on a phone. Reaction is milliseconds (lower is
@@ -65,6 +79,12 @@ class BrainNorms {
     BrainTest.odd: [16.0, 17.0, 16.0, 14.5, 13.0, 11.0],
     // "Which is bigger?" answers in 30 s.
     BrainTest.compare: [20.0, 21.0, 20.0, 18.5, 16.5, 14.5],
+    // Arrows answered in 30 s.
+    BrainTest.arrows: [27.0, 28.0, 26.5, 24.5, 22.0, 19.0],
+    // "Same as two before?" answers in 45 s.
+    BrainTest.nback: [19.0, 20.0, 19.0, 17.5, 15.5, 13.5],
+    // Letters judged (real or mirror) in 30 s.
+    BrainTest.mirror: [15.0, 16.0, 15.0, 13.5, 11.5, 9.5],
   };
   static const _sd = {
     BrainTest.reaction: 55.0,
@@ -76,6 +96,9 @@ class BrainNorms {
     BrainTest.grid: 1.5,
     BrainTest.odd: 4.0,
     BrainTest.compare: 5.0,
+    BrainTest.arrows: 6.0,
+    BrainTest.nback: 5.0,
+    BrainTest.mirror: 4.0,
   };
 
   static bool lowerIsBetter(BrainTest t) => t == BrainTest.reaction || t == BrainTest.order;
@@ -230,6 +253,74 @@ class BrainStore {
 }
 
 // ---------------------------------------------------------------- generators
+
+/// Arrow focus: which way does the middle arrow point? The others distract.
+class ArrowsQ {
+  ArrowsQ(this.left, this.around);
+
+  /// The middle arrow points left.
+  final bool left;
+
+  /// Directions of the four arrows around it (true = left).
+  final List<bool> around;
+
+  String get text {
+    String a(bool l) => l ? '←' : '→';
+    return [a(around[0]), a(around[1]), a(left), a(around[2]), a(around[3])].join(' ');
+  }
+
+  static ArrowsQ make(math.Random r, int correct) {
+    final left = r.nextBool();
+    // Mostly misleading neighbours once warmed up.
+    if (r.nextInt(10) < (correct < 4 ? 4 : 7)) return ArrowsQ(left, List.filled(4, !left));
+    return ArrowsQ(left, r.nextBool() ? List.filled(4, left) : List.generate(4, (_) => r.nextBool()));
+  }
+}
+
+/// Two back: a stream of pictures; is this one the same as two before?
+class NBackStream {
+  NBackStream(this._r) {
+    items.addAll([_pick(), _pick()]);
+    advance();
+  }
+  final math.Random _r;
+  final List<String> items = [];
+  static const pictures = ['🍎', '🚗', '⭐', '🐟', '🌵', '🎈', '🔑', '🍋'];
+
+  String _pick() => pictures[_r.nextInt(pictures.length)];
+  bool get same => items.last == items[items.length - 3];
+
+  /// Next picture: a repeat of two before four times in ten.
+  void advance() {
+    final back = items[items.length - 2];
+    if (_r.nextInt(10) < 4) {
+      items.add(back);
+      return;
+    }
+    var p = _pick();
+    while (p == back) {
+      p = _pick();
+    }
+    items.add(p);
+  }
+}
+
+/// Mirror letters: a turned letter that is either real or a mirror image.
+class MirrorQ {
+  MirrorQ(this.letter, this.mirrored, this.eighths);
+  final String letter;
+  final bool mirrored;
+
+  /// Turn in eighths of a full circle.
+  final int eighths;
+
+  /// Only letters whose mirror image is not another letter or a turned one
+  /// (so no E, J, P, S …).
+  static const letters = ['F', 'G', 'L', 'R', '2', '4', '7'];
+
+  static MirrorQ make(math.Random r, int correct) =>
+      MirrorQ(letters[r.nextInt(letters.length)], r.nextBool(), correct < 4 ? r.nextInt(3) - 1 : r.nextInt(8));
+}
 
 /// Odd one out: a square grid of one symbol with a single look-alike.
 class OddQ {
