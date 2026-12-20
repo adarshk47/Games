@@ -42,13 +42,16 @@ enum AppLayout {
 
   /// A snowy peak with birds, then every game along a trail down the
   /// mountain (default since 3.3.0).
-  mountain;
+  mountain,
+
+  /// Games riding in a plane, a train, trucks, motorbikes and boats.
+  travel;
 
   /// Layouts added in 2.7.0 ("Coming soon" in earlier releases).
-  bool get isNew => index >= AppLayout.bento.index && this != mountain;
+  bool get isNew => index >= AppLayout.bento.index && index < AppLayout.mountain.index;
 
   /// Order in Settings: the default first.
-  static List<AppLayout> get picker => [mountain, for (final l in values) if (l != mountain) l];
+  static List<AppLayout> get picker => [mountain, travel, for (final l in values) if (l.index < mountain.index) l];
   bool get available => !isNew || kStage >= kNewLayoutsStage;
 
   /// Localised label (keys `home.layout.<name>`).

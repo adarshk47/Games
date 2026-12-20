@@ -2,6 +2,7 @@ import 'dart:async';
 import 'spotlight_journey_layouts.dart';
 import 'bento_layout.dart';
 import 'mountain_layout.dart';
+import 'travel_layout.dart';
 import 'more_layouts.dart';
 import 'galaxy_layout.dart';
 import 'theme_styles.dart';
@@ -122,6 +123,14 @@ class _GamesTabState extends State<GamesTab> {
       valueListenable: AppLayoutController.current,
       builder: (context, layout, _) => switch (layout) {
         AppLayout.mountain => _buildMountain(context),
+        AppLayout.travel => TravelHome(
+            header: _Header(onOpenShop: widget.onOpenShop),
+            games: games,
+            gameOfDay: gameOfTheDay(games),
+            categories: _ways,
+            onOpen: _open,
+            bottomInset: widget.bottomInset,
+          ),
         AppLayout.arcade => _buildArcade(context),
         AppLayout.classic => _buildClassic(context),
         AppLayout.festive => _buildFestive(context),
@@ -313,14 +322,17 @@ class _GamesTabState extends State<GamesTab> {
         header: _Header(onOpenShop: widget.onOpenShop),
         games: games,
         gameOfDay: gameOfTheDay(games),
-        categories: [
-          // The single calm game sits with the brain games.
-          for (final (key, emoji, ids) in _shelves)
-            if (key != 'home.shelf.calm') (tr(key), emoji, [...ids, if (key == 'home.shelf.brain') 'mom_memory']),
-        ],
+        categories: _ways,
         onOpen: _open,
         bottomInset: widget.bottomInset,
       );
+
+  /// The shelves as parts of the Mountain / Travel homes; the single calm
+  /// game sits with the brain games.
+  List<(String, String, List<String>)> get _ways => [
+        for (final (key, emoji, ids) in _shelves)
+          if (key != 'home.shelf.calm') (tr(key), emoji, [...ids, if (key == 'home.shelf.brain') 'mom_memory']),
+      ];
 
   Widget _buildArcade(BuildContext context) => ValueListenableBuilder<List<String>>(
         valueListenable: GameStats.top,

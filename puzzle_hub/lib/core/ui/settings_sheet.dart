@@ -562,7 +562,7 @@ class _LayoutOption extends StatelessWidget {
                 child: SizedBox(
                   width: double.infinity,
                   child: CustomPaint(
-                    painter: layout.isNew || layout == AppLayout.mountain
+                    painter: layout.isNew || layout.index >= AppLayout.mountain.index
                         ? BentoPreviewPainter(
                             bg0: t.bg0,
                             bg1: t.bg1,
@@ -715,7 +715,8 @@ class BentoPreviewPainter extends CustomPainter {
   final Color bg0, bg1, accent;
 
   /// 0 Bento grid, 1 Spotlight card, 2 Journey list, 3 Mosaic, 4 A–Z, 5 Rooms,
-  /// 6 Galaxy, 7 Mountain.
+  /// 6 Galaxy, 7 Mountain,
+  /// 8 Travel.
   final int style;
 
   @override
@@ -776,6 +777,41 @@ class BentoPreviewPainter extends CustomPainter {
           ..quadraticBezierTo(w * 0.31, h * 0.42, w * 0.36, h * 0.5),
         p,
       );
+      return;
+    }
+    if (style == 8) {
+      // Travel: plane in the sky, a train on its track, a truck on the road.
+      final w = s.width, h = s.height;
+      canvas.save();
+      canvas.clipRRect(r);
+      p.color = const Color(0xFF5AA9E0);
+      canvas.drawRect(Rect.fromLTWH(0, 0, w, h * 0.42), p);
+      p.color = const Color(0xFF4E9A5B);
+      canvas.drawRect(Rect.fromLTWH(0, h * 0.42, w, h * 0.3), p);
+      p.color = const Color(0xFF3D434F);
+      canvas.drawRect(Rect.fromLTWH(0, h * 0.72, w, h * 0.28), p);
+      RRect box(double l, double t, double bw, double bh) =>
+          RRect.fromRectAndRadius(Rect.fromLTWH(w * l, h * t, w * bw, h * bh), const Radius.circular(3));
+      p.color = Colors.white;
+      canvas.drawRRect(box(0.28, 0.17, 0.46, 0.1), p);
+      canvas.drawPath(
+        Path()
+          ..moveTo(w * 0.46, h * 0.22)
+          ..lineTo(w * 0.62, h * 0.36)
+          ..lineTo(w * 0.58, h * 0.22)
+          ..close(),
+        p,
+      );
+      for (var i = 0; i < 4; i++) {
+        p.color = colors[i];
+        canvas.drawRRect(box(0.06 + i * 0.23, 0.5, 0.2, 0.15), p);
+        canvas.drawRect(Rect.fromLTWH(w * (0.04 + i * 0.26), h * 0.95, w * 0.12, 1.5), Paint()..color = Colors.white);
+      }
+      for (var i = 0; i < 2; i++) {
+        p.color = colors[i + 4];
+        canvas.drawRRect(box(0.1 + i * 0.45, 0.77, 0.32, 0.13), p);
+      }
+      canvas.restore();
       return;
     }
     if (style == 1) {

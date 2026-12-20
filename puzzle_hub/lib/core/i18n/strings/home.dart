@@ -2386,4 +2386,15 @@ const Map<String, Map<String, String>> homeStrings = {
     'mr': "डोंगर",
     'sa': "पर्वतः",
   },
+  'home.layout.travel': {
+    'en': "Travel",
+    'hi': "सफ़र",
+    'hinglish': "Safar",
+    'te': "ప్రయాణం",
+    'ta': "பயணம்",
+    'pa': "ਸਫ਼ਰ",
+    'bho': "सफर",
+    'mr': "प्रवास",
+    'sa': "यात्रा",
+  },
 };
