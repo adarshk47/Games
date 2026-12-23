@@ -1,0 +1,92 @@
+﻿Sr,FSSAI No.,Category,Product name,English name
+1,01.1 ,Alikamatsya,Alikamatsya / Alikamaccha,Black Gram Fritters
+2,02.1 ,Angarakarkati,Angarakarkati,Wheat Balls (Baked)
+3,03.1 ,Dadhi / Takra (curd based),Dadhi Guda,Jaggery Curd
+4,03.2 ,Dadhi / Takra (curd based),Jiraka Dadhi,Cumin-Flavoured Curd
+5,03.3 ,Dadhi / Takra (curd based),Takra,Processed Buttermilk
+6,03.4 ,Dadhi / Takra (curd based),Takrayoga,Barley Buttermilk
+7,03.5 ,Dadhi / Takra (curd based),Agnivardhaka Takra,Appetizing Buttermilk
+8,03.6 ,Dadhi / Takra (curd based),Rochaka Takra,Tangy Buttermilk
+9,03.7 ,Dadhi / Takra (curd based),Dweshahara Takra,Appetising Spicy Buttermilk
+10,03.8 ,Dadhi / Takra (curd based),Divya Takra,Camphor Ginger Buttermilk
+11,03.9 ,Dadhi / Takra (curd based),Piyusha Takra,Spicy Buttermilk
+12,03.10 ,Dadhi / Takra (curd based),Temana Takra,Flavoured Buttermilk
+13,03.11 ,Dadhi / Takra (curd based),Khala Takra,Herb Infused Buttermilk
+14,03.12 ,Dadhi / Takra (curd based),Trikatu Takra,Trikatu Buttermilk
+15,03.13 ,Dadhi / Takra (curd based),Vyoshadi Takra,Honey based Trikatu Buttermilk
+16,03.14 ,Dadhi / Takra (curd based),Triushnadi Takra,Sizzling Buttermilk
+17,03.15 ,Dadhi / Takra (curd based),Sharkaradi Takra,Liquorice Buttermilk
+18,03.16 ,Dadhi / Takra (curd based),Yavanyadi Takra,Carom Buttermilk
+19,03.17 ,Dadhi / Takra (curd based),Madvadi Takra,Seasoned Buttermilk
+20,03.18 ,Dadhi / Takra (curd based),Hapushadi Takra,Juniper Buttermilk
+21,03.19 ,Dadhi / Takra (curd based),Yavani Nagaradya Takra,Ginger Carom Spiced Buttermilk
+22,03.20 ,Dadhi / Takra (curd based),Virasika,Buttermilk Soup
+23,03.21 ,Dadhi / Takra (curd based),Rochaka,Pomegranate Soup
+24,04.1 ,Dali / Soopa,Dali / Soopa,Lentil Soup
+25,04.2 ,Dali / Soopa,Mudga Soopa,Green Gram Soup
+26,04.3 ,Dali / Soopa,Masha Soopa,Black Gram Soup
+27,04.4 ,Dali / Soopa,Kulattha Soopa,Horse Gram Soup
+28,05.1 ,Gulkand,Gulkand,Rose Petal Jam
+29,06.1 ,Hamsini,Hamsini,Processed Sweetened Milk
+30,07.1 ,Hima,Dhanyaka Hima,Coriander Cool Infusion
+31,08.1 ,Indarika (Idli),Indarika,Steamed Rice Cake
+32,09.1 ,Jali,Jali,Spicy Raw Mango Drink
+33,10.1 ,Kwathita (Kadhi),Kwathika / Kwathita,Spicy Buttermilk Curry-1
+34,10.2 ,Kwathita (Kadhi),Kadhi,Spicy Buttermilk Curry-2
+35,11.1 ,Karpuranalika,Karpuranalika,Karpura Crispy Sticks
+36,12.1 ,Kashaya (Herbal tea),Lajadi Kashaya,Parched Rice Tea
+37,13.1 ,Krishara (Khichdi),Krishara,Khichdi
+38,14.1 ,Ksheera (milk based),Golaka Dugdha,Condensed Milk without Sugar
+39,14.2 ,Ksheera (milk based),Ksheerasara,Sweetened Condensed Milk
+40,14.3 ,Ksheera (milk based),Narikela Ksheerika,Milky Coconut Delight
+41,14.4 ,Ksheera (milk based),Yava Ksheera,Barley Milk
+42,14.5 ,Ksheera (milk based),Dugdha Kupika,Stuffed Fried Cottage Cheese Dumplings
+43,14.6 ,Ksheera (milk based),Sugandhit Ksheera,Aroma Infused Milk
+44,14.7 ,Ksheera (milk based),Ksheerapaka,Mystic Milk Quartet
+45,15.1 ,Kulmasha,Kulmasha,Barley Savory Discs
+46,16.1 ,Lapsika,Lapsika,Sweet Porridge
+47,17.1 ,Manda,Manda,Cooked Rice Water
+48,17.2 ,Manda,Mudgadi Manda,Cooked Green Gram Rice Water
+49,17.3 ,Manda,Vatya Manda,Cooked Barley Water
+50,17.4 ,Manda,Laja Manda,Cooked Parched Rice Water
+51,17.5 ,Manda,Mudgayavadi Manda,Cooked Multigrain Rice Water
+52,17.6 ,Manda,Mudga Ardrakadi Manda,Ginger Flavoured Green Gram Hot Water
+53,17.7 ,Manda,Mudga Manda,Spicy Green Gram Water
+54,18.1 ,Mantha,Yavsaktu Mantha,Barley Drink
+55,18.2 ,Mantha,Kharjuradi Mantha,Energy Drink
+56,18.3 ,Mantha,Masuradi Mantha,Lentil Drink
+57,18.4 ,Mantha,Godadhi Mantha,Processed Curd based Drink
+58,18.5 ,Mantha,Panchasara Mantha,Fruit Fusion Drink
+59,18.6 ,Mantha,Godhuma Mantha,Wheat Based Drink
+60,18.7 ,Mantha,Dadimadi Mantha,Amla Pomegranate Drink
+61,19.1 ,Mashendri,Mashendri,Spiced Black Gram Fritters
+62,20.1 ,Modaka (Laddu),Sevika Modaka,Sweet Vermicelli Balls
+63,20.2 ,Modaka (Laddu),Mudga Modaka,Sweet Green Gram Balls
+64,20.3 ,Modaka (Laddu),Vesana Modaka,Sweet Gram Flour Balls
+65,20.4 ,Modaka (Laddu),Swalpasurana Modaka,Sweetened Ginger Pepper Balls
+66,20.5 ,Modaka (Laddu),Sindhutthadi Modaka,Sweet and Spicy Balls
+67,20.6 ,Modaka (Laddu),Methika Modaka,Sweet Fenugreek Balls
+68,20.7 ,Modaka (Laddu),Churma Modaka,Sweet Crushed Wheat Balls
+69,20.8 ,Modaka (Laddu),Dravaka Modaka,Milky Wheat Balls
+70,20.9 ,Modaka (Laddu),Samita Modaka,Processed Wheat Balls
+71,20.10 ,Modaka (Laddu),Tila Modaka,Sweet Sesame Balls
+72,20.11 ,Modaka (Laddu),Chitta Modaka,Camphor Sweet Vermicelli Balls
+73,20.12 ,Modaka (Laddu),Dadhi Laddu,Curd based Rice Balls
+74,20.13 ,Modaka (Laddu),Godhuma Churna Laddu,Sweet Wheat Flour Balls
+75,20.14 ,Modaka (Laddu),Masha Laddu / Mudga Laddu,Sweet Lentil Balls
+76,20.15 ,Modaka (Laddu),Shaluka Ladduka,Sweet Lotus Root Balls
+77,21.1 ,Murabba,Amalaki Murabba,Gooseberry Fruit Preserve
+78,22.1 ,Panaka,Amlikaphala Panaka,Spicy Tamarind Drink
+79,22.2 ,Panaka,Amra Prapanaka,Spicy Raw Mango Drink
+80,22.3 ,Panaka,Nimbukaphala Panaka,Lemonade
+81,22.4 ,Panaka,Dhanyaka Panaka,Coriander Drink
+82,22.5 ,Panaka,Drakshadi Panaka,Tangy Trio Refresher
+83,22.6 ,Panaka,Amra Panaka,Fermented Raw Mango Digestive Drink
+84,22.7 ,Panaka,Dhatri Panaka,Amla-Raisin Rejuvenator
+85,22.8 ,Panaka,Chandana Panaka,Sandalwood Drink
+86,22.9 ,Panaka,Dadimadi Panaka,Pomegranate Date Drink
+87,22.10 ,Panaka,Ushiradi Panaka,Vetiver Sweet Drink
+88,22.11 ,Panaka,Mridvikadi Panaka,Aromatic Raisin Refresher
+89,22.12 ,Panaka,Parushaka Kola Panaka,Phalsa-Melon Drink
+90,22.13 ,Panaka,Mridvika Panaka,Raisin Drink
+91,22.14 ,Panaka,Kshudramalakadi Panaka,Amarus Date Drink

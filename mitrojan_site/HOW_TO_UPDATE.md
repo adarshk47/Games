@@ -127,6 +127,7 @@ Yeh roktok **Firestore rules** mein hai. Account badalne / jodne ke liye:
 Products ki list `ayush\shop.js` mein sabse upar `PRODUCTS` mein hai. Har product mein:
 - `price` = daam (sirf number), `name` / `desc` / `size` = [English, Hindi, Hinglish].
 - `photo: ''` khaali ho to banayi hui tasveer dikhti hai. Asli photo: file `ayush\images\` mein rakhiye aur `photo: 'images/ghee.jpg'` likhiye.
+- `soon: true` = "Jald aa raha hai" dikhega, daam aur cart button nahi. Bikri ke liye `soon: true,` hatakar `price` aur `size` likhiye.
 - Delivery ka daam aur free delivery ki seema: `DELIVERY` aur `FREE_FROM`.
 
 Badalne ke baad `ayush_src\build.py` mein `VERSION` ka number 1 badhaiye, phir Build aur Deploy.

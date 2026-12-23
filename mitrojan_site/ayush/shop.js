@@ -14,7 +14,8 @@
     churna: ['Churna & spices', 'चूर्ण और मसाले', 'Churna aur masale'],
     pantry: ['Ghee & honey', 'घी और शहद', 'Ghee aur shahad'],
     oil: ['Oils', 'तेल', 'Tel'],
-    gift: ['Gift kits', 'गिफ़्ट किट', 'Gift kits']
+    gift: ['Gift kits', 'गिफ़्ट किट', 'Gift kits'],
+    sweet: ['Gulkand & laddu', 'गुलकंद और लड्डू', 'Gulkand aur laddu']
   };
 
   var PRODUCTS = [
@@ -53,12 +54,27 @@
     { id: 'gift-kit', cat: 'gift', price: 999, shape: 'gift', c: ['#6c4fd0', '#e9e1ff'], e: '🎁', photo: '',
       size: ['4 items', '4 चीज़ें', '4 items'],
       name: ['Wellness Gift Kit', 'वेलनेस गिफ़्ट किट', 'Wellness Gift Kit'],
-      desc: ['Tea, honey, haldi and massage oil in one box.', 'एक डिब्बे में चाय, शहद, हल्दी और मालिश तेल।', 'Ek box mein chai, shahad, haldi aur maalish tel.'] }
+      desc: ['Tea, honey, haldi and massage oil in one box.', 'एक डिब्बे में चाय, शहद, हल्दी और मालिश तेल।', 'Ek box mein chai, shahad, haldi aur maalish tel.'] },
+    // Coming soon: soon: true shows no price and no cart button. To put one on sale,
+    // remove soon and add price: 199 and size: ['250 g', '250 ग्राम', '250 g'].
+    { id: 'gulkand', cat: 'sweet', soon: true, shape: 'jar', c: ['#c2416b', '#ffe0ea'], e: '🌹', photo: '',
+      name: ['Gulkand', 'गुलकंद', 'Gulkand'],
+      desc: ['Sweet rose petal jam.', 'गुलाब की पंखुड़ियों का मीठा जैम।', 'Gulaab ki pankhudiyon ka meetha jam.'] },
+    { id: 'amla-murabba', cat: 'sweet', soon: true, shape: 'jar', c: ['#7d9a2c', '#eef7d0'], e: '🟢', photo: '',
+      name: ['Amla Murabba', 'आँवला मुरब्बा', 'Amla Murabba'],
+      desc: ['Whole amla in sugar syrup.', 'चाशनी में डूबे साबुत आँवले।', 'Chaashni mein doobe saabut amle.'] },
+    { id: 'til-laddu', cat: 'sweet', soon: true, shape: 'box', c: ['#b9803a', '#fbe9d2'], e: '🟤', photo: '',
+      name: ['Til Laddu', 'तिल के लड्डू', 'Til ke Laddu'],
+      desc: ['Sweet sesame laddus.', 'तिल के मीठे लड्डू।', 'Til ke meethe laddu.'] },
+    { id: 'methi-laddu', cat: 'sweet', soon: true, shape: 'box', c: ['#8a6a1f', '#fff3c4'], e: '🟡', photo: '',
+      name: ['Methi Laddu', 'मेथी के लड्डू', 'Methi ke Laddu'],
+      desc: ['Sweet fenugreek laddus.', 'मेथी के मीठे लड्डू।', 'Methi ke meethe laddu.'] }
   ];
 
   var T = {
     all: ['All', 'सभी', 'Sab'],
     add: ['Add to cart', 'कार्ट में डालें', 'Cart mein daalo'],
+    soon: ['Coming soon', 'जल्द आ रहा है', 'Jald aa raha hai'],
     askFirst: ['Ask a Vaidya first', 'पहले वैद्य से पूछें', 'Pehle Vaidya se poochho'],
     less: ['One less: ', 'एक कम: ', 'Ek kam: '],
     more: ['One more: ', 'एक और: ', 'Ek aur: '],
@@ -107,7 +123,7 @@
     var cart = {};
     PRODUCTS.forEach(function (p) {
       var q = Math.floor(Number(raw[p.id]));
-      if (q > 0) cart[p.id] = Math.min(q, MAX_QTY);
+      if (q > 0 && !p.soon) cart[p.id] = Math.min(q, MAX_QTY);
     });
     return cart;
   }
@@ -122,7 +138,7 @@
     document.dispatchEvent(new CustomEvent('ayush:cart', { detail: cart }));
   }
   function totals(cart) {
-    var sub = PRODUCTS.reduce(function (s, p) { return s + (cart[p.id] || 0) * p.price; }, 0);
+    var sub = PRODUCTS.reduce(function (s, p) { return s + (cart[p.id] ? cart[p.id] * p.price : 0); }, 0);
     var del = sub === 0 || sub >= FREE_FROM ? 0 : DELIVERY;
     return { sub: sub, delivery: del, total: sub + del };
   }
@@ -200,15 +216,17 @@
       if (filter !== 'all' && p.cat !== filter) return;
       var card = el('article', 'card prod');
       var info = el('div', 'info');
-      info.append(el('small', '', CATS[p.cat][i] + ' · ' + p.size[i]), el('h3', '', p.name[i]), el('p', '', p.desc[i]));
+      info.append(el('small', '', CATS[p.cat][i] + (p.size ? ' · ' + p.size[i] : '')), el('h3', '', p.name[i]), el('p', '', p.desc[i]));
       if (p.ask) {
         var ask = el('a', 'ask', '🩺 ' + t('askFirst'));
         ask.href = 'consult.html';
         info.append(ask);
       }
       var buy = el('div', 'buy');
-      buy.append(el('b', 'price', rupees(p.price)));
-      if (cart[p.id]) buy.append(stepper(p, cart[p.id], 'p'));
+      if (p.soon) buy.append(el('b', 'soon', '⏳ ' + t('soon')));
+      else buy.append(el('b', 'price', rupees(p.price)));
+      if (p.soon) { /* nothing to buy yet */ }
+      else if (cart[p.id]) buy.append(stepper(p, cart[p.id], 'p'));
       else {
         var add = button('btn primary', t('add'), t('add') + ': ' + p.name[i], function () {
           setQty(p.id, 1);

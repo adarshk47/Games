@@ -25,7 +25,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, '..', 'ayush'))
-VERSION = '10'  # bump when ayush.css / ayush.js change, so browsers fetch the new files
+VERSION = '11'  # bump when ayush.css / ayush.js change, so browsers fetch the new files
 SITE_URL = 'https://ayush.mitrojan.in/'
 
 # ---------------------------------------------------------------------------
