@@ -1,0 +1,3 @@
+Daily Tools uses these open-source parts:
+pdf-lib (@cantoo/pdf-lib) – MIT · pdf.js – Apache-2.0 (Mozilla) · JSZip – MIT · qrcode-generator – MIT (Kazuhiko Arase) · jsQR – Apache-2.0
+Lucide icons – ISC · Anek typeface (Ek Type) – SIL Open Font License 1.1 · Foxit and Liberation fonts – see standard_fonts/

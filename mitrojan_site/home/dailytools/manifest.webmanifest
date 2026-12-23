@@ -1,0 +1,23 @@
+{
+  "id": "/dailytools/",
+  "name": "Daily Tools by Mitrojan",
+  "short_name": "Daily Tools",
+  "description": "Photo, PDF and everyday tools that work offline. Files stay on your phone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#15173a",
+  "theme_color": "#15173a",
+  "lang": "en",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Reduce photo size", "url": "./#/reduce-photo-size" },
+    { "name": "Merge PDF", "url": "./#/merge-pdf" },
+    { "name": "Photo to PDF", "url": "./#/photo-to-pdf" }
+  ]
+}
