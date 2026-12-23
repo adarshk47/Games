@@ -17,6 +17,7 @@ import 'logic/chess_engine.dart';
 import 'logic/chess_game.dart';
 import 'logic/chess_positions.dart';
 import 'widgets/chess_board.dart';
+import '../nearby/nearby_screen.dart';
 import 'online/online_lobby_screen.dart';
 import 'package:puzzle_hub/core/economy/undo_offer.dart';
 import '../../core/economy/hint_ad.dart';
@@ -815,6 +816,8 @@ class _ChessScreenState extends State<ChessScreen> {
             onTap: _start,
           ),
         ).animate().fadeIn(duration: 400.ms).scale(begin: const Offset(0.9, 0.9), end: const Offset(1, 1)),
+        const SizedBox(height: 18),
+        const NearbyButton(game: 'chess'),
       ],
     );
   }

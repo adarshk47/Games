@@ -464,11 +464,24 @@ class _LevelTile extends StatelessWidget {
 }
 
 class _Fx {
-  _Fx(this.id, this.slide, this.startMs, this.durMs, this.travel);
+  _Fx(this.id, this.slide, this.startMs, this.durMs, this.travel, {this.blocker});
   final int id;
   final bool slide; // false = shake
   final int startMs, durMs;
   final double travel; // slide distance in cells
+
+  /// The arrow in the way of a blocked one (flashes red).
+  final int? blocker;
+}
+
+/// Share of a flight spent pulling back before the arrow shoots off.
+const _pull = 0.14;
+
+/// Distance flown (in cells) at time [t] of a flight of [travel] cells: a
+/// small pull-back, then faster and faster off the board.
+double _flight(double t, double travel) {
+  if (t < _pull) return -0.18 * math.sin(math.pi * t / _pull);
+  return Curves.easeInQuad.transform((t - _pull) / (1 - _pull)) * travel;
 }
 
 class ArrowMazeGamePage extends StatefulWidget {
@@ -512,7 +525,7 @@ class _ArrowMazeGamePageState extends State<ArrowMazeGamePage>
   /// Moves of this level, saved so a level left half-way can be continued:
   /// an escaped arrow's id, ['f', id] for a blocked tap (a life lost),
   /// '+' for the second chance and 'h' for a free hint used.
-  late final MoveLog _log = MoveLog('arrow_maze.${tier.key}.inprogress2');
+  late final MoveLog _log = MoveLog('arrow_maze.${tier.key}.inprogress3');
 
   @override
   void dispose() {
@@ -594,7 +607,7 @@ class _ArrowMazeGamePageState extends State<ArrowMazeGamePage>
         moves++;
         final s = board.snakes[id];
         final travel = _bodyLen(s) + board.rayCells(s).length + 1.0;
-        final dur = (300 + travel * 38).clamp(380, 1100).round();
+        final dur = (360 + travel * 34).clamp(460, 1150).round();
         _fx.add(_Fx(id, true, now, dur, travel));
         AppAudio.play(Sound.slide, volume: 0.6);
         // Whoosh as the arrow flies off the board.
@@ -606,7 +619,14 @@ class _ArrowMazeGamePageState extends State<ArrowMazeGamePage>
         AppAudio.play(Sound.fail);
         AppAudio.haptic(true);
         _fx.removeWhere((f) => f.id == id);
-        _fx.add(_Fx(id, false, now, 460, 0));
+        int? blocker;
+        for (final c in board.rayCells(board.snakes[id])) {
+          if (board.owner[c] >= 0) {
+            blocker = board.owner[c];
+            break;
+          }
+        }
+        _fx.add(_Fx(id, false, now, 560, 0, blocker: blocker));
       }
       version++;
     });
@@ -1058,7 +1078,16 @@ class _ArrowMazeGamePageState extends State<ArrowMazeGamePage>
                       key: ValueKey('board_${level}_$loadId'),
                       width: w,
                       height: h,
-                      child: ClipRRect(
+                      // A new board grows in softly.
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 480),
+                        curve: Curves.easeOutBack,
+                        builder: (context, v, child) => Opacity(
+                          opacity: v.clamp(0.0, 1.0),
+                          child: Transform.scale(scale: 0.9 + 0.1 * v, child: child),
+                        ),
+                        child: ClipRRect(
                         borderRadius: BorderRadius.circular(22),
                         child: DecoratedBox(
                           decoration: BoxDecoration(
@@ -1099,6 +1128,7 @@ class _ArrowMazeGamePageState extends State<ArrowMazeGamePage>
                             ],
                           ),
                         ),
+                      ),
                       ),
                     ),
                   ),
@@ -1317,19 +1347,70 @@ class _FxPainter extends CustomPainter {
       final t = ((now - f.startMs) / f.durMs).clamp(0.0, 1.0);
       final body = _bodyPoints(s, board.cols);
       final color = _colorOf(s.id, paletteIdx);
+      final dir = Offset(s.dir.dc.toDouble(), s.dir.dr.toDouble());
+      // A ring where the finger touched the arrow.
+      final rt = (now - f.startMs) / 320;
+      if (rt < 1) {
+        canvas.drawCircle(
+            body.last * cell,
+            cell * (0.35 + 0.9 * rt),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = cell * 0.08 * (1 - rt)
+              ..color = (f.slide ? Colors.white : Pal.danger).withValues(alpha: 0.6 * (1 - rt)));
+      }
       if (f.slide) {
-        final d = Curves.easeInQuad.transform(t) * f.travel;
-        final ext = [
-          ...body,
-          body.last +
-              Offset(s.dir.dc.toDouble(), s.dir.dr.toDouble()) *
-                  (board.rayCells(s).length + 3.0),
-        ];
-        _drawSnake(canvas, _slice(ext, d, d + _bodyLen(s)), cell, color,
+        final ray = board.rayCells(s).length.toDouble();
+        final ext = [...body, body.last + dir * (ray + 3.0)];
+        final d = _flight(t, f.travel);
+        // A fading trail behind the flying arrow.
+        if (t > _pull) {
+          for (var k = 3; k >= 1; k--) {
+            final g = d - k * 0.28 * (d / f.travel + 0.2);
+            _drawSnake(canvas, _slice(ext, math.max(0, g), math.max(0, g) + _bodyLen(s)), cell,
+                color.withValues(alpha: 0.16 / k * (1 - t) + 0.04), glow: 0);
+          }
+        }
+        _drawSnake(canvas, _slice(ext, math.max(-0.18, d), d + _bodyLen(s)), cell, color,
             glow: 0.35 * (1 - t));
+        // Sparks where the head leaves the board.
+        final out = ray + 0.5;
+        if (f.travel > out) {
+          final te = _pull + (1 - _pull) * math.sqrt(out / f.travel);
+          final a = (t - te) / 0.3;
+          if (a > 0 && a < 1) {
+            final at = (body.last + dir * out) * cell;
+            final spark = Paint()..color = Color.lerp(color, Colors.white, 0.4)!.withValues(alpha: 1 - a);
+            for (var i = 0; i < 8; i++) {
+              final ang = math.atan2(dir.dy, dir.dx) + math.pi + (i - 3.5) * 0.42;
+              final r = cell * (0.3 + 1.1 * Curves.easeOut.transform(a));
+              canvas.drawCircle(at + Offset(math.cos(ang), math.sin(ang)) * r, cell * 0.09 * (1 - a), spark);
+            }
+          }
+        }
       } else {
         final dx = math.sin(t * math.pi * 7) * (1 - t) * 0.16;
-        final shifted = [for (final p in body) p + Offset(dx, 0)];
+        final shifted = [for (final p in body) p + dir * dx];
+        // The arrow in the way flashes, with a line from the head to it.
+        final b = f.blocker;
+        if (b != null && !board.removed.contains(b)) {
+          final bs = board.snakes[b];
+          final hit = board.rayCells(s).firstWhere((c) => board.owner[c] == b, orElse: () => bs.head);
+          final to = Offset(hit % board.cols + 0.5, hit ~/ board.cols + 0.5);
+          final line = Paint()
+            ..strokeWidth = cell * 0.07
+            ..strokeCap = StrokeCap.round
+            ..color = Pal.danger.withValues(alpha: 0.7 * (1 - t));
+          final from = body.last + dir * 0.55;
+          final len = (to - from).distance;
+          for (var x = 0.0; x < len - 0.2; x += 0.5) {
+            canvas.drawLine((from + dir * x) * cell, (from + dir * math.min(x + 0.25, len)) * cell, line);
+          }
+          final pulse = (math.sin(t * math.pi * 4) + 1) / 2;
+          _drawSnake(canvas, _bodyPoints(bs, board.cols), cell,
+              Color.lerp(_colorOf(b, paletteIdx), Pal.danger, 0.5 * (1 - t))!,
+              glow: (0.3 + 0.4 * pulse) * (1 - t), glowColor: Pal.danger);
+        }
         _drawSnake(canvas, shifted, cell,
             Color.lerp(color, Pal.danger, (1 - t) * 0.9)!,
             glow: 0.5 * (1 - t), glowColor: Pal.danger);

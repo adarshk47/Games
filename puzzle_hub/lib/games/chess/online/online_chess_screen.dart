@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/audio.dart';
+import '../../../core/cloud/nearby_service.dart';
 import '../../../core/cloud/online_service.dart';
 import '../../../core/i18n/i18n.dart';
 import '../../../core/rewards.dart';
@@ -33,7 +34,7 @@ class _OnlineChessScreenState extends State<OnlineChessScreen> {
   bool _shownEnd = false;
   Timer? _tick;
 
-  String? get _me => OnlineService.I.uid;
+  String? get _me => NearbyPlay.meIn(widget.gameId);
   bool get _white => _doc?.white == _me;
   bool get _myTurn => _doc != null && !_doc!.over && !_game.over && !_sending && _game.whiteToMove == _white;
 
@@ -76,7 +77,7 @@ class _OnlineChessScreenState extends State<OnlineChessScreen> {
       }
     });
     if (newMove && before > 0) AppAudio.play(Sound.pop);
-    if (d.over) _onOver(d);
+    if (d.over && d.result != null) _onOver(d);
   }
 
   // ---------------------------------------------------------------- input
@@ -216,7 +217,7 @@ class _OnlineChessScreenState extends State<OnlineChessScreen> {
       } else {
         Rewards.onGameEnd('chess', score: draw ? 100 : 0, won: false, tier: 'online');
       }
-      unawaited(OnlineService.I.recordResult(won: won, lost: !won && !draw));
+      if (!NearbyPlay.owns(widget.gameId)) unawaited(OnlineService.I.recordResult(won: won, lost: !won && !draw));
     }
     final why = tr('online.reason.${d.reason ?? 'checkmate'}', const {}, d.reason ?? '');
     WidgetsBinding.instance.addPostFrameCallback((_) {

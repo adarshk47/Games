@@ -212,3 +212,8 @@ styles, Bus Jam bus-stop + park look, ad-free grant / coupon re-checked when the
 - 2026-10-29 DONE in V3 test build: German/French/Spanish/Italian (lib/core/i18n/strings/euro.dart),
   new soft sound effects, Profile order (Google login, name/country, leaderboard, Settings card),
   AYUSH link and shop coin-ad removed. User decision: NO Urdu/Arabic, do not promote in those regions.
+- 2026-12-20 (user) **3.4.0 (build 31), next update after 3.3.0**: Raja Mantri online multiplayer
+  (quick match, room code, challenge; same ludo_games rules, no Firestore change) + "Play nearby, no internet"
+  for Raja Mantri, Ludo, Snakes, Business and Chess (hotspot / same Wi-Fi, 4-digit room code, TCP port 47832,
+  lib/core/cloud/nearby_service.dart). Online over internet stays too. Code is done; still to try on two real
+  phones. User will give more improvements for 3.4.0 later: do not build its AAB before that.

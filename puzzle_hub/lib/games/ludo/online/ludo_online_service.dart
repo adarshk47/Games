@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../core/cloud/nearby_service.dart';
 import '../../../core/cloud/online_service.dart';
 import '../logic/ludo_logic.dart';
 
@@ -28,7 +29,7 @@ class LudoOnlineGame {
   });
   final String id;
 
-  /// 'ludo' or 'snakes'.
+  /// 'ludo', 'snakes', 'business' or 'raja_mantri'.
   final String game;
   final List<String> players, names;
   final int seed;
@@ -51,6 +52,19 @@ class LudoOnlineGame {
       actions: log.map(decodeLudo),
     );
   }
+
+  /// A game of phones next to each other (no Firestore).
+  static LudoOnlineGame fromNearby(NearbyState s) => LudoOnlineGame(
+        id: s.gameId!,
+        players: s.seated,
+        names: s.seatNames,
+        seed: s.seed,
+        quick: false,
+        log: [for (final v in s.log) v as int],
+        status: s.over ? 'over' : 'active',
+        updatedAt: s.updatedAt,
+        game: s.game,
+      );
 
   static LudoOnlineGame fromDoc(String id, Map<String, dynamic> d) => LudoOnlineGame(
         id: id,
@@ -114,8 +128,9 @@ class LudoOnline {
         'updatedAt': FieldValue.serverTimestamp(),
       };
 
-  Stream<LudoOnlineGame?> watch(String id) =>
-      _db.collection('ludo_games').doc(id).snapshots().map((s) => s.exists ? LudoOnlineGame.fromDoc(s.id, s.data()!) : null);
+  Stream<LudoOnlineGame?> watch(String id) => NearbyPlay.owns(id)
+      ? NearbyPlay.I.watch(id).map(LudoOnlineGame.fromNearby)
+      : _db.collection('ludo_games').doc(id).snapshots().map((s) => s.exists ? LudoOnlineGame.fromDoc(s.id, s.data()!) : null);
 
   /// Appends [a] if the log is still [expectLen] long (no double moves).
   Future<bool> act(String id, int expectLen, LudoAction a, {String? endWinner}) =>
@@ -123,6 +138,7 @@ class LudoOnline {
 
   /// Appends an already encoded move (Ludo / Saanp-Seedhi / Business).
   Future<bool> actRaw(String id, int expectLen, int value, {String? endWinner}) async {
+    if (NearbyPlay.owns(id)) return NearbyPlay.I.act(id, expectLen, value, over: endWinner != null, result: endWinner);
     final ref = _db.collection('ludo_games').doc(id);
     try {
       return await _db.runTransaction((tx) async {

@@ -23,10 +23,11 @@ enum RmPhase { pick, face, guess, result, over }
 /// open theirs; the Mantri must find the Chor among the other two. Right:
 /// the Mantri keeps 800. Wrong: the Chor takes the 800.
 ///
-/// Seats 0..[humans]-1 are people on this phone, the rest computer players.
+/// Seats 0..[humans]-1 are people on this phone (or, [online], on their own
+/// phones), the rest computer players.
 /// Pure Dart, no Flutter.
 class RmGame {
-  RmGame({this.humans = 1, this.rounds = 10, this.level = RmLevel.easy, math.Random? rng})
+  RmGame({this.humans = 1, this.rounds = 10, this.level = RmLevel.easy, math.Random? rng, this.online = false})
       : assert(humans >= 1 && humans <= 4),
         _r = rng ?? math.Random() {
     for (var s = 0; s < 4; s++) {
@@ -37,6 +38,46 @@ class RmGame {
     _deal();
   }
 
+  /// Rebuilds an online game from its [seed] and the moves so far.
+  factory RmGame.replay({required int players, required int seed, required Iterable<int> log, int rounds = 10}) {
+    final g = RmGame(humans: players, rounds: rounds, level: RmLevel.medium, rng: math.Random(seed), online: true);
+    for (final v in log) {
+      if (!g.act(v)) break;
+    }
+    return g;
+  }
+
+  /// Online moves are ints `seat * 10 + code`: 0-3 chit, 4-6 face, 7-8 the
+  /// first / second suspect, 9 next round.
+  static const nextCode = 9;
+  static int pickMove(int seat, int chit) => seat * 10 + chit;
+  static int faceMove(int seat, RmFace f) => seat * 10 + 4 + f.index;
+  int accuseMove(int seat, int suspect) => seat * 10 + 7 + suspects.indexOf(suspect);
+
+  bool act(int v) {
+    final s = v ~/ 10, k = v % 10;
+    if (v < 0 || s >= humans) return false;
+    if (k == nextCode) {
+      botGuess();
+      return next();
+    }
+    if (k < 4) return picker == s && pick(k);
+    if (k < 7) return showFace(RmFace.values[k - 4], s);
+    return phase == RmPhase.guess && mantri == s && accuse(suspects[k - 7]);
+  }
+
+  /// A computer Mantri makes up its mind (the same on every phone).
+  bool botGuess() => phase == RmPhase.guess && isBot(mantri) && accuse(botAccuse());
+
+  /// The people everybody is waiting for.
+  List<int> get waiting => switch (phase) {
+        RmPhase.pick => [?picker],
+        RmPhase.face => [for (final s in suspects) if (!isBot(s) && faces[s] == null) s],
+        RmPhase.guess => [if (!isBot(mantri)) mantri],
+        _ => const [],
+      };
+
+  final bool online;
   final int humans, rounds;
   final RmLevel level;
   final math.Random _r;
@@ -111,9 +152,9 @@ class RmGame {
     for (final x in suspects) {
       if (isBot(x)) faces[x] = _botFace(x);
     }
-    // Alone against the computer you choose your own face. Friends sit next
-    // to each other: there the real faces count.
-    phase = humans == 1 && suspects.contains(0) ? RmPhase.face : RmPhase.guess;
+    // Alone against the computer and online you choose your own face.
+    // Friends around one phone see each other: there the real faces count.
+    phase = (online || humans == 1) && suspects.any((x) => !isBot(x)) ? RmPhase.face : RmPhase.guess;
     return true;
   }
 
@@ -123,10 +164,10 @@ class RmGame {
     return _r.nextInt(100) < keep ? habit : RmFace.values[_r.nextInt(3)];
   }
 
-  bool showFace(RmFace f) {
-    if (phase != RmPhase.face) return false;
-    faces[0] = f;
-    phase = RmPhase.guess;
+  bool showFace(RmFace f, [int seat = 0]) {
+    if (phase != RmPhase.face || isBot(seat) || !suspects.contains(seat) || faces[seat] != null) return false;
+    faces[seat] = f;
+    if (suspects.every((x) => faces[x] != null)) phase = RmPhase.guess;
     return true;
   }
 

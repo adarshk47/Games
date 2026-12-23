@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../business/online/business_online_game.dart';
+import '../../raja_mantri/raja_mantri_screen.dart';
 import '../../../core/share/score_share.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,21 +18,26 @@ import '../../snakes/online/snakes_online_game.dart';
 import 'ludo_online_game.dart';
 import 'ludo_online_service.dart';
 
-/// Opens an online Ludo or Saanp-Seedhi game.
-void openBoardGame(NavigatorState nav, String id, String game) => nav.push(MaterialPageRoute<void>(
-      builder: (_) => switch (game) {
-        'snakes' => SnakesOnlineGameScreen(gameId: id),
-        'business' => BusinessOnlineGameScreen(gameId: id),
-        _ => LudoOnlineGameScreen(gameId: id),
-      },
-    ));
+/// The screen of a running online (or nearby) board game.
+Widget boardGameScreen(String id, String game) => switch (game) {
+      'snakes' => SnakesOnlineGameScreen(gameId: id),
+      'business' => BusinessOnlineGameScreen(gameId: id),
+      'raja_mantri' => RajaMantriPlayScreen.online(gameId: id),
+      _ => LudoOnlineGameScreen(gameId: id),
+    };
+
+String boardGameEmoji(String game) => switch (game) { 'ludo' => '🎲', 'snakes' => '🐍', 'business' => '💼', 'raja_mantri' => '👑', _ => '♟️' };
+
+/// Opens an online Ludo, Saanp-Seedhi, Business or Raja Mantri game.
+void openBoardGame(NavigatorState nav, String id, String game) =>
+    nav.push(MaterialPageRoute<void>(builder: (_) => boardGameScreen(id, game)));
 
 /// Online Ludo / Saanp-Seedhi: quick match, rooms with a code for 2–4
 /// friends, and challenges by player name.
 class LudoOnlineLobby extends StatefulWidget {
   const LudoOnlineLobby({super.key, this.game = 'ludo'});
 
-  /// 'ludo' or 'snakes'.
+  /// 'ludo', 'snakes', 'business' or 'raja_mantri'.
   final String game;
 
   @override
@@ -349,7 +355,7 @@ class _LudoOnlineLobbyState extends State<LudoOnlineLobby> {
                       glow: Pal.gold,
                       padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
                       child: Row(children: [
-                        Text(switch (c.game) { 'ludo' => '🎲 ', 'snakes' => '🐍 ', 'business' => '💼 ', _ => '♟️ ' }),
+                        Text('${boardGameEmoji(c.game)} '),
                         Expanded(child: Text('@${c.fromName}', style: const TextStyle(color: Pal.text, fontWeight: FontWeight.w800))),
                         TextButton(onPressed: () => OnlineService.I.decline(c), child: Text(tr('online.decline'), style: const TextStyle(color: Pal.textDim))),
                         PremiumButton(
@@ -384,7 +390,7 @@ class _LudoOnlineLobbyState extends State<LudoOnlineLobby> {
                     blur: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     child: Row(children: [
-                      Text(switch (widget.game) { 'snakes' => '🐍', 'business' => '💼', _ => '🎲' }, style: const TextStyle(fontSize: 20)),
+                      Text(boardGameEmoji(widget.game), style: const TextStyle(fontSize: 20)),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text([for (final (i, n) in g.names.indexed) if (g.players[i] != me) '@$n'].join(', '),
@@ -435,7 +441,7 @@ class _LudoOnlineLobbyState extends State<LudoOnlineLobby> {
     if (!CloudService.available) {
       body = _message(Icons.cloud_off_rounded, tr('online.title'), CloudService.pendingText);
     } else if (CloudAuth.I.user.value == null) {
-      body = _message(Icons.public_rounded, tr('online.signin_title'), tr('ludo.online_text'), action: const CloudSignInPanel());
+      body = _message(Icons.public_rounded, tr('online.signin_title'), tr(widget.game == 'raja_mantri' ? 'raja.online_text' : 'ludo.online_text'), action: const CloudSignInPanel());
     } else if (!OnlineService.I.meLoaded.value) {
       body = const Center(child: CircularProgressIndicator(color: Pal.gold));
     } else if (OnlineService.I.me.value == null) {

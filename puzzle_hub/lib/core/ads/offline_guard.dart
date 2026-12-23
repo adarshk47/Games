@@ -33,6 +33,10 @@ class OfflineGuard {
   static final ValueNotifier<bool> blocked = ValueNotifier(false);
 
   static bool online = true;
+
+  /// A nearby game is running: the screen waits until it is over (the
+  /// offline minutes still count).
+  static bool hold = false;
   static int _onlineSecs = 0;
   static bool _adDue = false;
 
@@ -45,6 +49,7 @@ class OfflineGuard {
     _onlineSecs = 0;
     _adDue = false;
     blocked.value = false;
+    hold = false;
   }
 
   static int get offlineSecs => Storage.getInt(_kOffline);
@@ -76,7 +81,7 @@ class OfflineGuard {
       Storage.setInt(_kOffline, secs);
       final over = secs >= limit.inSeconds && !allowanceActive;
       if (over) _adDue = true;
-      blocked.value = over;
+      blocked.value = over && !hold;
     } catch (_) {
       // Storage not ready (very early) – try again next second.
     }

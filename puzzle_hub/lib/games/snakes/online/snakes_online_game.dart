@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/audio.dart';
+import '../../../core/cloud/nearby_service.dart';
 import '../../../core/cloud/online_service.dart';
 import '../../../core/i18n/i18n.dart';
 import '../../../core/rewards.dart';
@@ -31,7 +32,7 @@ class _SnakesOnlineGameScreenState extends State<SnakesOnlineGameScreen> {
   bool _sending = false, _ended = false;
   Timer? _tick;
 
-  String? get _me => OnlineService.I.uid;
+  String? get _me => NearbyPlay.meIn(widget.gameId);
   bool get _myTurn => _g != null && !_g!.over && _doc!.players[_g!.turn] == _me && !_sending;
 
   SnakesGame _build(LudoOnlineGame d) {
@@ -114,7 +115,7 @@ class _SnakesOnlineGameScreenState extends State<SnakesOnlineGameScreen> {
       } else {
         Rewards.onGameEnd('snakes', score: 0, won: false, tier: 'online');
       }
-      unawaited(OnlineService.I.recordResult(won: iWon, lost: !iWon));
+      if (!NearbyPlay.owns(widget.gameId)) unawaited(OnlineService.I.recordResult(won: iWon, lost: !iWon));
     }
     Future<void>.delayed(const Duration(milliseconds: 700), () {
       if (!mounted) return;

@@ -6,7 +6,7 @@ rules_version = '2';
 // Collections:
 //   users/{uid}                          cloud save (owner only) + country + referral counters
 //   referrals/{inviteeUid}               one document per invited player (one credit per invitee)
-//   leaderboards/{board}/entries/{uid}   {name, score, country, updatedAt}
+//   leaderboards/{board}/entries/{uid}   {name, score, country, game (weekly only), updatedAt}
 //   players, handles, challenges, queue, games   online 2-player chess
 //   ludo_games, ludo_rooms, ludo_queue           online Ludo + Saanp-Seedhi (2-4 players)
 //
@@ -152,8 +152,12 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
       allow create, update: if isOwner(uid)
         && (isWeekly(board) ? weekOpen(board) : validBoard(board))
-        && request.resource.data.keys().hasOnly(['name', 'score', 'country', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'score', 'country', 'game', 'updatedAt'])
         && validCountry(request.resource.data)
+        // Weekly boards: the game played most this week (3.4.0 and later).
+        && (!('game' in request.resource.data)
+          || (isWeekly(board) && request.resource.data.game is string
+            && request.resource.data.game.matches('^[a-z0-9_]{1,24}$')))
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 24

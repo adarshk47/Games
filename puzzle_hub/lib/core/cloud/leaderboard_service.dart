@@ -212,10 +212,15 @@ Map<String, Object> entryData({
   required String name,
   required int score,
   String? country,
+  String? game,
 }) {
   final cc = normalizeCountry(country);
-  return {'name': name, 'score': score, 'country': ?cc};
+  final g = validGameId(game);
+  return {'name': name, 'score': score, 'country': ?cc, 'game': ?g};
 }
+
+/// A game id as weekly boards store it (the same check firestore.rules does).
+String? validGameId(Object? g) => g is String && RegExp(r'^[a-z0-9_]{1,24}$').hasMatch(g) ? g : null;
 
 @immutable
 class LeaderEntry {
@@ -224,11 +229,15 @@ class LeaderEntry {
     required this.name,
     required this.score,
     this.country,
+    this.game,
   });
   final String uid;
   final String name;
   final int score;
   final String? country;
+
+  /// Weekly boards: the game this player played most this week.
+  final String? game;
 }
 
 @immutable
@@ -262,6 +271,7 @@ abstract class LeaderboardStore {
     required String name,
     required int score,
     String? country,
+    String? game,
   });
   Future<void> delete(String board, String uid);
 }
@@ -271,6 +281,7 @@ LeaderEntry _fromDoc(String uid, Map<String, dynamic>? d) => LeaderEntry(
   name: (d?['name'] as String?) ?? 'Player',
   score: (d?['score'] as num?)?.toInt() ?? 0,
   country: d?['country'] as String?,
+  game: validGameId(d?['game']),
 );
 
 class FirestoreLeaderboardStore implements LeaderboardStore {
@@ -321,6 +332,7 @@ class FirestoreLeaderboardStore implements LeaderboardStore {
     required String name,
     required int score,
     String? country,
+    String? game,
   }) {
     final ref = _entries(board).doc(uid);
     return _db.runTransaction<int>((tx) async {
@@ -328,11 +340,12 @@ class FirestoreLeaderboardStore implements LeaderboardStore {
       final old = s.data();
       final oldScore = (old?['score'] as num?)?.toInt() ?? 0;
       final best = score > oldScore ? score : oldScore;
-      final body = entryData(name: name, score: best, country: country);
+      final body = entryData(name: name, score: best, country: country, game: game);
       if (s.exists &&
           best == oldScore &&
           old?['name'] == body['name'] &&
-          old?['country'] == body['country']) {
+          old?['country'] == body['country'] &&
+          old?['game'] == body['game']) {
         return oldScore;
       }
       tx.set(ref, {...body, 'updatedAt': FieldValue.serverTimestamp()});
@@ -433,7 +446,12 @@ class LeaderboardService {
   /// Submits [score] if it beats what we already have on the board (or the
   /// name / country changed). A score of 0 is sent too, so a new login shows
   /// up on every board (with 0) right away.
-  Future<void> submit(Board b, int score) async {
+  /// Set when the published Firestore rules do not know the `game` field
+  /// yet: weekly entries are then sent without it.
+  static bool gameRefused = false;
+
+  Future<void> submit(Board b, int score, {String? game}) async {
+    if (gameRefused) game = null;
     if (!canSubmit || score < 0) return;
     final uid = CloudAuth.I.user.value!.uid;
     final name = _name();
@@ -441,18 +459,19 @@ class LeaderboardService {
     final clamped = score > b.maxScore ? b.maxScore : score;
     final sentKey = _cacheKey(b);
     final tagKey = '$sentKey.tag';
-    final tag = '$country|$name';
+    final tag = '$country|$name${game == null ? '' : '|$game'}';
     if (clamped <= Storage.getInt(sentKey) && Storage.getString(tagKey) == tag) {
       return;
     }
     try {
-      final written = await store.put(
-        b.docId,
-        uid,
-        name: name,
-        score: clamped,
-        country: country,
-      );
+      int written;
+      try {
+        written = await store.put(b.docId, uid, name: name, score: clamped, country: country, game: game);
+      } catch (e) {
+        if (game == null || !'$e'.contains('permission')) rethrow;
+        gameRefused = true;
+        written = await store.put(b.docId, uid, name: name, score: clamped, country: country);
+      }
       await Storage.setInt(sentKey, written);
       await Storage.setString(tagKey, tag);
     } catch (e) {
@@ -493,7 +512,7 @@ class LeaderboardService {
     if (!canSubmit || points <= 0) return;
     final uid = CloudAuth.I.user.value!.uid;
     final b = weekBoard();
-    await submit(b, points);
+    await submit(b, points, game: WeekScore.topGame());
     if (Storage.getInt(_cacheKey(b)) <= 0) return; // not written
     final known = (Storage.getString(_weeksKey) ?? '').split(',').where((s) => s.isNotEmpty).toSet()..add(b.id);
     final old = known.where((w) => w.compareTo(weekBoard(offset: -1).id) < 0).toList();

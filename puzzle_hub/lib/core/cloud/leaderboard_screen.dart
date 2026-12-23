@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import '../../games/registry.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,15 @@ String boardTitle(Board b) => switch (b.metric) {
         ? b.title
         : tr('game.${b.gameId}.title', const {}, b.title),
 };
+
+/// "➰ Arrow Maze" for a game id (null when unknown).
+String? gameLabel(String? id) {
+  if (id == null) return null;
+  for (final g in allGames) {
+    if (g.id == id) return '${g.emoji} ${tr('game.${g.id}.title', const {}, g.title)}';
+  }
+  return null;
+}
 
 /// "🌍 Global" or "🇮🇳 India".
 String scopeLabel(LeaderboardScope scope, String? country) {
@@ -614,6 +624,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                       children: [
                         if (_week) _weekHead(),
+                        if (_week && !signedOut) WeekCompare(page: p, me: me),
                         if (p.top.isNotEmpty)
                           _Podium(top: p.top.take(3).toList(), me: me),
                         if (p.top.length > 3)
@@ -737,6 +748,95 @@ class WeekCard extends StatelessWidget {
   }
 }
 
+/// This week against the others on the board: who is just ahead and by how
+/// much, the leader and the average, my most played game and the game
+/// played most on the board.
+class WeekCompare extends StatelessWidget {
+  const WeekCompare({super.key, required this.page, required this.me});
+  final LeaderboardPage page;
+  final String? me;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = page.top;
+    final local = WeekScore.read().points;
+    final mine = math.max(page.mine?.score ?? 0, local);
+    final others = [for (final e in top) if (e.uid != me) e];
+    final rank = page.myRank;
+    final lines = <Widget>[];
+    Widget line(String emoji, String text, {Key? key, Color color = Pal.text}) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(width: 26, child: Text(emoji, style: const TextStyle(fontSize: 16))),
+        Expanded(child: Text(text, key: key, style: TextStyle(color: color, fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.3))),
+      ]),
+    );
+    // Just ahead of me, or the one I lead.
+    if (rank != null && rank > 1 && rank - 2 < top.length) {
+      final a = top[rank - 2];
+      lines.add(line('🎯', tr('cloud.week.to_pass', {'points': a.score - mine + 1, 'name': a.name}), key: const ValueKey('week_to_pass'), color: Pal.gold));
+    } else if (rank == 1 && others.isNotEmpty) {
+      lines.add(line('🔥', tr('cloud.week.leading', {'points': mine - others.first.score, 'name': others.first.name}), key: const ValueKey('week_leading'), color: Pal.gold));
+    }
+    if (others.isNotEmpty) {
+      final below = others.where((e) => e.score < mine).length;
+      lines.add(line('📊', tr('cloud.week.ahead_of', {'pct': (100 * below / others.length).round()})));
+    }
+    final my = gameLabel(WeekScore.topGame());
+    lines.add(line('🎮', my == null ? tr('cloud.week.no_top') : tr('cloud.week.my_top', {'game': my}), key: const ValueKey('week_my_top')));
+    final count = <String, int>{};
+    for (final e in top) {
+      if (e.game != null) count[e.game!] = (count[e.game!] ?? 0) + 1;
+    }
+    if (count.isNotEmpty) {
+      final fav = (count.entries.toList()..sort((a, b) => b.value != a.value ? b.value - a.value : a.key.compareTo(b.key))).first.key;
+      if (gameLabel(fav) case final g?) lines.add(line('👥', tr('cloud.week.board_top', {'game': g}), key: const ValueKey('week_board_top')));
+    }
+    // Bars: me, the leader and the average of the board.
+    final bars = <(String, int, Color)>[
+      (tr('four_row.you'), mine, Pal.gold),
+      if (top.isNotEmpty && top.first.uid != me) ('#1 ${top.first.name}', top.first.score, const Color(0xFF7DD3FC)),
+      if (top.length > 1) (tr('cloud.week.avg'), (top.fold<int>(0, (s, e) => s + e.score) / top.length).round(), const Color(0xFFB794FF)),
+    ];
+    final most = bars.fold<int>(1, (m, b) => math.max(m, b.$2));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: GlassCard(
+        key: const ValueKey('week_compare'),
+        blur: 0,
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('⚔️ ${tr('cloud.week.compare')}', style: const TextStyle(color: Pal.text, fontWeight: FontWeight.w900, fontSize: 15)),
+          const SizedBox(height: 6),
+          for (final (label, v, c) in bars)
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Row(children: [
+                SizedBox(
+                  width: 92,
+                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Pal.textDim, fontSize: 12, fontWeight: FontWeight.w700)),
+                ),
+                Expanded(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: v / most),
+                    duration: const Duration(milliseconds: 700),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, f, _) => ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(value: f, minHeight: 10, color: c, backgroundColor: Colors.white.withValues(alpha: 0.08)),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 52, child: Text('$v', textAlign: TextAlign.end, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 13))),
+              ]),
+            ),
+          ...lines,
+        ]),
+      ),
+    );
+  }
+}
+
 class _Row extends StatelessWidget {
   const _Row({required this.rank, required this.entry, required this.isMe});
   final int rank;
@@ -802,6 +902,14 @@ class _Row extends StatelessWidget {
                       fontSize: 15,
                     ),
                   ),
+                  if (gameLabel(entry.game) case final g?)
+                    Text(
+                      g,
+                      key: ValueKey('lb_game_$rank'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Pal.textDim, fontSize: 11.5, fontWeight: FontWeight.w700),
+                    ),
                   if (tier != null)
                     Text(
                       tr('cloud.lb.tier.${tier.id}'),
@@ -915,6 +1023,8 @@ class _Podium extends StatelessWidget {
               fontSize: 15,
             ),
           ),
+          if (gameLabel(e.game) case final g?)
+            Text(g.split(' ').first, key: ValueKey('lb_game_$rank'), style: const TextStyle(fontSize: 15)),
           const SizedBox(height: 4),
           Container(
             height: h,

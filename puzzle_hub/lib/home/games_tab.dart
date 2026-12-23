@@ -291,7 +291,7 @@ class _GamesTabState extends State<GamesTab> {
   static const _shelves = [
     ('home.shelf.board', '🎲', ['raja_mantri', 'ludo', 'snakes', 'business', 'chess', 'dominoes', 'four_row', 'solitaire']),
     ('home.shelf.brain', '🧠', ['brain_age', 'memory_boost', 'focus_color', 'sudoku', 'game_2048']),
-    ('home.shelf.puzzle', '🧩', ['block_puzzle', 'arrow_maze', 'maze_escape', 'flow_pairs', 'sliding_puzzle', 'minesweeper', 'nonogram', 'water_pipes']),
+    ('home.shelf.puzzle', '🧩', ['arrow_maze', 'maze_escape', 'block_puzzle', 'flow_pairs', 'sliding_puzzle', 'minesweeper', 'nonogram', 'water_pipes']),
     ('home.shelf.sort', '🎯', ['ball_sort', 'screw_jam', 'bus_jam', 'tile_match', 'hexa_sort']),
     ('home.shelf.calm', '🤰', ['mom_memory']),
   ];

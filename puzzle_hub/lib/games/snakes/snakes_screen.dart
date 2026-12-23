@@ -13,6 +13,7 @@ import '../../core/storage.dart';
 import '../../core/ui/ui.dart';
 import '../ludo/logic/ludo_logic.dart';
 import '../ludo/ludo_board.dart';
+import '../nearby/nearby_screen.dart';
 import '../ludo/online/ludo_online_lobby.dart';
 import 'logic/snakes_logic.dart';
 import 'snakes_board.dart';
@@ -142,6 +143,8 @@ class _SnakesScreenState extends State<SnakesScreen> {
           icon: Icons.public_rounded,
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LudoOnlineLobby(game: 'snakes'))),
         ),
+        const SizedBox(height: 12),
+        const NearbyButton(game: 'snakes'),
       ]),
     );
   }

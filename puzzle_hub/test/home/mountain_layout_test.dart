@@ -48,9 +48,9 @@ void main() {
     if (kStage < 3) return; // the games below are all open in stage 3
     await _setup();
     final hero = games.first;
-    expect(hero.id, 'raja_mantri');
+    expect(hero.id, 'arrow_maze');
     expect(MountainHome.lastPlayed(games, hero), isNull);
-    for (final (id, at) in [('snakes', 100), ('sudoku', 300), ('raja_mantri', 400)]) {
+    for (final (id, at) in [('snakes', 100), ('sudoku', 300), ('arrow_maze', 400)]) {
       await Storage.setInt('rec.$id.plays', 1);
       await Storage.setInt('rec.$id.last', at);
     }

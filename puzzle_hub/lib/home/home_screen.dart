@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../core/ads/banner_strip.dart';
 import '../core/audio.dart';
 import '../core/i18n/i18n.dart';
+import '../core/cloud/leaderboard_screen.dart';
 import '../core/shop/shop_screen.dart';
 import '../core/ui/app_theme.dart';
 import '../core/ui/ui.dart';
@@ -52,13 +53,14 @@ class _HomeScreenState extends State<HomeScreen>
       Icons.sports_esports_outlined,
       Icons.sports_esports_rounded,
     ),
-    // Ludo and Chess open the game directly (no tab of their own).
+    // This week's and the all-time leaderboards.
     _NavItem(
-      'ludo',
-      'game.ludo.title',
-      Icons.casino_outlined,
-      Icons.casino_rounded,
+      'leaderboard',
+      'home.nav.leaderboard',
+      Icons.leaderboard_outlined,
+      Icons.leaderboard_rounded,
     ),
+    // Chess and Brain Age open the game directly (no tab of their own).
     _NavItem(
       'chess',
       'game.chess.title',
@@ -66,10 +68,10 @@ class _HomeScreenState extends State<HomeScreen>
       Icons.castle_rounded,
     ),
     _NavItem(
-      'shop',
-      'home.nav.shop',
-      Icons.storefront_outlined,
-      Icons.storefront_rounded,
+      'brain_age',
+      'game.brain_age.title',
+      Icons.psychology_outlined,
+      Icons.psychology_rounded,
     ),
     _NavItem(
       'profile',
@@ -80,7 +82,11 @@ class _HomeScreenState extends State<HomeScreen>
   ];
 
   /// Nav items that open a game instead of switching the tab.
-  static const _gameItems = {1: 'ludo', 2: 'chess'};
+  static const _gameItems = {2: 'chess', 3: 'brain_age'};
+
+  /// The leaderboard tab is built on its first visit and fresh on every
+  /// later one (the week's points change with every game).
+  int _boardVisits = 0;
 
   void _select(int i) {
     final gameId = _gameItems[i];
@@ -90,7 +96,10 @@ class _HomeScreenState extends State<HomeScreen>
       return;
     }
     if (i == _tab) return;
-    setState(() => _tab = i);
+    setState(() {
+      _tab = i;
+      if (i == 1) _boardVisits++;
+    });
     _fade.forward(from: 0);
   }
 
@@ -233,13 +242,15 @@ class _HomeScreenState extends State<HomeScreen>
                     curve: Curves.easeOut,
                   ),
                   child: IndexedStack(
-                    index: switch (_tab) { 3 => 1, 4 => 2, _ => 0 },
+                    index: switch (_tab) { 1 => 1, 4 => 2, _ => 0 },
                     children: [
                       GamesTab(
                         bottomInset: inset,
-                        onOpenShop: () => _select(3),
+                        onOpenShop: () => ShopScreen.open(context),
                       ),
-                      padded(const ShopScreen()),
+                      padded(_boardVisits == 0
+                          ? const SizedBox.shrink()
+                          : LeaderboardScreen(key: ValueKey('board_tab_$_boardVisits'), embedded: true, week: true)),
                       padded(const ProfileTab()),
                     ],
                   ),

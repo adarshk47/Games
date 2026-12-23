@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../../core/ui/player_names.dart';
+import '../nearby/nearby_screen.dart';
 import '../ludo/online/ludo_online_lobby.dart';
 import 'dart:math' as math;
 
@@ -115,6 +116,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                 () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LudoOnlineLobby(game: 'business'))),
                 key: const ValueKey('biz_mode_online')),
           ]),
+          const SizedBox(height: 12),
+          const NearbyButton(game: 'business'),
           _section(tr('ludo.players')),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final n in const [2, 3, 4]) _chip(tr('ludo.n_players', {'n': n}), _players == n, () => setState(() => _players = n), key: ValueKey('biz_players_$n')),

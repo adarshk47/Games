@@ -6,7 +6,8 @@ import '../storage.dart';
 /// 00:00 India time, the same moment for every player, so that everybody is
 /// on the same board (and firestore.rules can check the week).
 ///
-/// Stored per week as `week.<yyyymmdd of Monday>.points|plays|wins|starsum|days`.
+/// Stored per week as `week.<yyyymmdd of Monday>.points|plays|wins|starsum|days`,
+/// and games played per game as `week.<yyyymmdd>.g.<gameId>`.
 @immutable
 class WeekScore {
   const WeekScore({this.points = 0, this.plays = 0, this.wins = 0, this.stars = 0, this.days = 0});
@@ -65,7 +66,25 @@ class WeekScore {
   static int pointsFor({required bool won, int stars = 0, bool replay = false}) =>
       perPlay + (won && !replay ? perWin + perStar * stars.clamp(0, 3) : 0);
 
-  static void record({required bool won, int stars = 0, bool replay = false}) {
+  /// How often [game] was played this week.
+  static int playsOf(String game) => Storage.getInt('week.${id()}.g.$game');
+
+  /// The game played most this week (null before the first game).
+  static String? topGame() {
+    final p = 'week.${id()}.g.';
+    String? best;
+    var most = 0;
+    for (final k in Storage.keysStartingWith(p).toList()..sort()) {
+      final n = Storage.getInt(k);
+      if (n > most) {
+        most = n;
+        best = k.substring(p.length);
+      }
+    }
+    return best;
+  }
+
+  static void record({required bool won, int stars = 0, bool replay = false, String? game}) {
     final old = read();
     final p = 'week.${id()}';
     final day = today();
@@ -75,5 +94,6 @@ class WeekScore {
     if (won) Storage.setInt('$p.wins', old.wins + 1);
     if (stars > 0 && !replay) Storage.setInt('$p.starsum', old.stars + stars.clamp(0, 3));
     Storage.setInt('$p.days', old.days | (1 << day));
+    if (game != null) Storage.setInt('$p.g.$game', Storage.getInt('$p.g.$game') + 1);
   }
 }

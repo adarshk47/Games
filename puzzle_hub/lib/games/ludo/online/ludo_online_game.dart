@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/audio.dart';
+import '../../../core/cloud/nearby_service.dart';
 import '../../../core/cloud/online_service.dart';
 import '../../../core/i18n/i18n.dart';
 import '../../../core/rewards.dart';
@@ -34,7 +35,7 @@ class _LudoOnlineGameScreenState extends State<LudoOnlineGameScreen> {
   Timer? _tick, _auto;
   final _rnd = math.Random();
 
-  String? get _me => OnlineService.I.uid;
+  String? get _me => NearbyPlay.meIn(widget.gameId);
   bool get _myTurn => _g != null && !_g!.over && _g!.seats[_g!.turn].uid == _me && !_sending;
 
   @override
@@ -132,7 +133,7 @@ class _LudoOnlineGameScreenState extends State<LudoOnlineGameScreen> {
       } else {
         Rewards.onGameEnd('ludo', score: 0, won: false, tier: 'online');
       }
-      unawaited(OnlineService.I.recordResult(won: iWon, lost: !iWon));
+      if (!NearbyPlay.owns(widget.gameId)) unawaited(OnlineService.I.recordResult(won: iWon, lost: !iWon));
     }
     Future<void>.delayed(const Duration(milliseconds: 600), () {
       if (!mounted) return;

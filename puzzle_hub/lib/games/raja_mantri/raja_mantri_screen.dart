@@ -5,11 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../core/audio.dart';
+import '../../core/cloud/nearby_service.dart';
+import '../../core/cloud/online_service.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/rewards.dart';
 import '../../core/storage.dart';
 import '../../core/ui/player_names.dart';
 import '../../core/ui/ui.dart';
+import '../ludo/online/ludo_online_lobby.dart';
+import '../ludo/online/ludo_online_service.dart';
+import '../nearby/nearby_screen.dart';
 import 'logic/raja_mantri_logic.dart';
 
 const _tint = Color(0xFFD97706);
@@ -28,7 +33,8 @@ const _faceEmoji = {RmFace.calm: '😌', RmFace.nervous: '😰', RmFace.smile: '
 String _winsKey(RmLevel l) => 'raja_mantri.${l.name}.wins';
 
 /// Raja Mantri Chor Sipahi, the paper-chit game: alone with three computer
-/// players, or 2–4 friends passing one phone.
+/// players, 2–4 friends passing one phone, or everybody on their own phone
+/// (online, or nearby without internet).
 class RajaMantriScreen extends StatefulWidget {
   const RajaMantriScreen({super.key});
 
@@ -78,6 +84,15 @@ class _RajaMantriScreenState extends State<RajaMantriScreen> {
               ]),
           ]),
           const SizedBox(height: 16),
+          PremiumButton(
+            key: const ValueKey('rm_online'),
+            label: tr('online.title'),
+            icon: Icons.public_rounded,
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LudoOnlineLobby(game: 'raja_mantri'))),
+          ),
+          const SizedBox(height: 10),
+          const NearbyButton(game: 'raja_mantri'),
+          const SizedBox(height: 18),
           _chips(const [5, 10, 20], _rounds, (n) => tr('raja.rounds_n', {'n': n}), (n) => _rounds = n, 'rm_rounds'),
           const SizedBox(height: 18),
           Text('🤖 ${tr('raja.vs_cpu')}', style: const TextStyle(color: Pal.text, fontSize: 16, fontWeight: FontWeight.w900)),
@@ -179,8 +194,13 @@ class _FoldPainter extends CustomPainter {
 }
 
 class RajaMantriPlayScreen extends StatefulWidget {
-  const RajaMantriPlayScreen({super.key, required this.game});
-  final RmGame game;
+  const RajaMantriPlayScreen({super.key, required RmGame this.game}) : gameId = null;
+
+  /// Everybody on their own phone: the moves come from the shared game.
+  const RajaMantriPlayScreen.online({super.key, required String this.gameId}) : game = null;
+
+  final RmGame? game;
+  final String? gameId;
 
   /// How long a computer Mantri thinks.
   @visibleForTesting
@@ -191,11 +211,114 @@ class RajaMantriPlayScreen extends StatefulWidget {
 }
 
 class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
-  late RmGame _g = widget.game;
+  late RmGame _g = widget.game ?? RmGame(humans: 2, online: true);
   Timer? _bot;
   bool _recorded = false;
 
-  bool get _passing => _g.humans > 1;
+  bool get _online => widget.gameId != null;
+  bool get _passing => !_online && _g.humans > 1;
+
+  // ---------------------------------------------------------------- online
+
+  StreamSubscription<LudoOnlineGame?>? _sub;
+  LudoOnlineGame? _doc;
+  Timer? _tick;
+  bool _sending = false;
+  DateTime? _resultAt;
+
+  /// My seat (always at the bottom of the table).
+  int _me = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_online) return;
+    _sub = LudoOnline.I.watch(widget.gameId!).listen(_onDoc, onError: (Object e) => debugPrint('raja online: $e'));
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => _second());
+  }
+
+  RmGame _build(LudoOnlineGame d) => RmGame.replay(players: d.players.length, seed: d.seed, log: d.log);
+
+  void _onDoc(LudoOnlineGame? d) {
+    if (!mounted || d == null) return;
+    final old = _doc;
+    if (old != null && old.log.length == d.log.length) {
+      // Only the time of the last move became known.
+      setState(() => _doc = d);
+      return;
+    }
+    final g = _build(d);
+    setState(() {
+      _doc = d;
+      _g = g;
+      _me = math.max(0, d.players.indexOf(NearbyPlay.meIn(d.id) ?? ''));
+      _resultAt = g.phase == RmPhase.result ? DateTime.now() : null;
+    });
+    if (old != null) {
+      switch (g.phase) {
+        case RmPhase.result:
+          _resultSound();
+        case RmPhase.over:
+          AppAudio.play(Sound.celebrate);
+        default:
+          AppAudio.play(d.log.last % 10 < 4 ? Sound.flip : Sound.pop);
+      }
+    }
+    if (g.phase == RmPhase.over) _record();
+    _drive();
+  }
+
+  int get _secondsLeft {
+    final t = _doc?.updatedAt;
+    if (t == null) return LudoOnline.turnTime.inSeconds;
+    return LudoOnline.turnTime.inSeconds - DateTime.now().difference(t).inSeconds;
+  }
+
+  Future<void> _send(int move, {bool again = true}) async {
+    if (_sending) return;
+    setState(() => _sending = true);
+    // Both suspects may choose their faces at the same moment: then one of
+    // the two has to send again.
+    for (var i = 0; i < (again ? 4 : 1) && mounted; i++) {
+      final d = _doc!;
+      final copy = _build(d);
+      if (!copy.act(move)) break;
+      String? winner;
+      if (copy.phase == RmPhase.over) {
+        final w = copy.ranking.first;
+        winner = copy.isBot(w) ? 'bot' : d.players[w];
+      }
+      if (await LudoOnline.I.actRaw(d.id, d.log.length, move, endWinner: winner)) break;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    if (mounted) setState(() => _sending = false);
+  }
+
+  void _second() {
+    if (!mounted || _doc == null || _doc!.over) return;
+    setState(() {});
+    if (_sending) return;
+    // The next round starts by itself; the phones take turns trying.
+    if (_resultAt case final t?) {
+      if (DateTime.now().difference(t).inSeconds >= 7 + 3 * _me) _send(_me * 10 + RmGame.nextCode, again: false);
+      return;
+    }
+    // Someone has been silent for 30 s: another phone plays for them.
+    for (final w in _g.waiting) {
+      if (w == _me) continue;
+      if (_secondsLeft > -3 * ((_me - w) % _g.humans - 1) - 1) continue;
+      final r = math.Random();
+      _send(
+        switch (_g.phase) {
+          RmPhase.pick => RmGame.pickMove(w, [0, 1, 2, 3].firstWhere((c) => !_g.chitOf.contains(c))),
+          RmPhase.face => RmGame.faceMove(w, RmFace.values[r.nextInt(3)]),
+          _ => _g.accuseMove(w, _g.suspects[r.nextInt(2)]),
+        },
+        again: false,
+      );
+      return;
+    }
+  }
 
   /// With friends: the chit just drawn, shown only to the one who drew it.
   int? _peek;
@@ -203,13 +326,23 @@ class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
   @override
   void dispose() {
     _bot?.cancel();
+    _tick?.cancel();
+    _sub?.cancel();
     super.dispose();
   }
 
-  String _name(int s) => _g.isBot(s) ? PlayerNames.bot(s) : (_passing ? PlayerNames.friend(s) : tr('four_row.you'));
+  String _name(int s) {
+    if (_g.isBot(s)) return PlayerNames.bot(s);
+    if (_passing) return PlayerNames.friend(s);
+    return s == _me ? tr('four_row.you') : (_doc?.names[s] ?? '');
+  }
 
   void _pick(int c) {
     final s = _g.picker;
+    if (_online) {
+      if (s == _me && !_g.chitOf.contains(c)) _send(RmGame.pickMove(_me, c));
+      return;
+    }
     if (s == null || _peek != null || !_g.pick(c)) return;
     AppAudio.play(Sound.flip);
     AppAudio.haptic();
@@ -232,20 +365,37 @@ class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
     _bot?.cancel();
     if (_g.phase != RmPhase.guess || !_g.isBot(_g.mantri)) return;
     _bot = Timer(RajaMantriPlayScreen.botDelay, () {
-      if (mounted) _accuse(_g.botAccuse());
+      if (!mounted) return;
+      if (!_online) return _accuse(_g.botAccuse());
+      if (!_g.botGuess()) return;
+      _resultAt = DateTime.now();
+      _resultSound();
+      setState(() {});
     });
   }
 
   void _accuse(int seat) {
+    if (_online) {
+      _send(_g.accuseMove(_me, seat));
+      return;
+    }
     if (!_g.accuse(seat)) return;
-    // Good news or bad news for the player (friends: for the Mantri).
-    final good = _passing ? _g.caught : (_g.gained[0] > 0);
-    AppAudio.play(good ? Sound.success : Sound.fail);
-    AppAudio.haptic();
+    _resultSound();
     setState(() {});
   }
 
+  void _resultSound() {
+    // Good news or bad news for the player (friends: for the Mantri).
+    final good = _passing ? _g.caught : (_g.gained[_me] > 0);
+    AppAudio.play(good ? Sound.success : Sound.fail);
+    AppAudio.haptic();
+  }
+
   void _next() {
+    if (_online) {
+      _send(_me * 10 + RmGame.nextCode, again: false);
+      return;
+    }
     _g.next();
     AppAudio.play(_g.phase == RmPhase.over ? Sound.celebrate : Sound.slide);
     setState(() {});
@@ -256,6 +406,15 @@ class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
     if (_recorded) return;
     _recorded = true;
     final first = _g.ranking.first;
+    if (_online) {
+      final key = 'raja_mantri.online.done.${widget.gameId}';
+      if (Storage.getBool(key)) return;
+      Storage.setBool(key, true);
+      final won = _g.scores[_me] == _g.scores[first];
+      Rewards.onGameEnd('raja_mantri', won: won, tier: 'online');
+      if (!NearbyPlay.owns(widget.gameId!)) unawaited(OnlineService.I.recordResult(won: won, lost: !won));
+      return;
+    }
     if (_passing) {
       Rewards.onGameEnd('raja_mantri', won: !_g.isBot(first));
     } else if (_g.scores[0] == _g.scores[first]) {
@@ -281,10 +440,10 @@ class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
     if (_g.phase == RmPhase.pick || _peek != null) return false;
     if (_g.phase == RmPhase.result || _g.phase == RmPhase.over) return true;
     final r = _g.roleOf(s);
-    return r == RmRole.raja || r == RmRole.mantri || (!_passing && s == 0);
+    return r == RmRole.raja || r == RmRole.mantri || (!_passing && s == _me);
   }
 
-  bool _canAccuse(int s) => _g.phase == RmPhase.guess && _peek == null && !_g.isBot(_g.mantri) && _g.suspects.contains(s);
+  bool _canAccuse(int s) => _g.phase == RmPhase.guess && _peek == null && (_online ? _g.mantri == _me && !_sending : !_g.isBot(_g.mantri)) && _g.suspects.contains(s);
 
   Widget _seat(int s, double chit) {
     final open = _open(s);
@@ -293,7 +452,7 @@ class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
     final face = _g.phase.index >= RmPhase.guess.index && _g.phase != RmPhase.over ? _g.faces[s] : null;
     final result = _g.phase == RmPhase.result;
     final target = _canAccuse(s);
-    final turn = _g.picker == s || _peek == s || ((_g.phase == RmPhase.guess) && _g.mantri == s);
+    final turn = _g.picker == s || _peek == s || (_g.phase == RmPhase.guess && _g.mantri == s) || (_online && _g.phase == RmPhase.face && _g.waiting.contains(s));
     return GestureDetector(
       key: ValueKey('rm_seat_$s'),
       behavior: HitTestBehavior.opaque,
@@ -388,10 +547,10 @@ class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
             border: Border.all(color: const Color(0xFFD9A35A), width: 3),
           ),
           child: Stack(children: [
-            Align(alignment: const Alignment(0, 0.96), child: _seat(0, chit)),
-            Align(alignment: const Alignment(-0.96, -0.1), child: _seat(1, chit)),
-            Align(alignment: const Alignment(0, -0.92), child: _seat(2, chit)),
-            Align(alignment: const Alignment(0.96, -0.1), child: _seat(3, chit)),
+            Align(alignment: const Alignment(0, 0.96), child: _seat(_me, chit)),
+            Align(alignment: const Alignment(-0.96, -0.1), child: _seat((_me + 1) % 4, chit)),
+            Align(alignment: const Alignment(0, -0.92), child: _seat((_me + 2) % 4, chit)),
+            Align(alignment: const Alignment(0.96, -0.1), child: _seat((_me + 3) % 4, chit)),
             Align(
               alignment: const Alignment(0, -0.06),
               child: SizedBox(width: math.max(0.0, math.min(chit * 2 + 16, box.maxWidth - 2 * (chit + 44) - 24)), child: FittedBox(child: SizedBox(width: chit * 2 + 12, child: Center(child: _middle(chit))))),
@@ -404,7 +563,7 @@ class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
 
   /// "😰 Chor 2 · Sipahi 0" for the suspects: what their face meant before.
   Widget? _notebook() {
-    if (_g.phase != RmPhase.guess || _g.isBot(_g.mantri) || _g.level == RmLevel.hard) return null;
+    if (_g.phase != RmPhase.guess || _g.isBot(_g.mantri) || (_online && _g.mantri != _me) || _g.level == RmLevel.hard) return null;
     final rows = [
       for (final s in _g.suspects)
         if (_g.faces[s] case final f?)
@@ -418,14 +577,18 @@ class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
 
   String _message() {
     if (_g.phase == RmPhase.pick) {
+      if (_online && _g.picker != _me) return tr('ludo.waiting_for', {'name': _name(_g.picker!)});
       return _passing ? tr('raja.pass', {'name': _name(_g.picker!)}) : tr('raja.pick');
     }
-    if (_g.phase == RmPhase.face) return tr('raja.face_ask', {'role': tr('raja.${_g.roleOf(0)!.name}')});
+    if (_g.phase == RmPhase.face) {
+      if (!_g.waiting.contains(_me)) return tr('ludo.waiting_for', {'name': _g.waiting.map(_name).join(', ')});
+      return tr('raja.face_ask', {'role': tr('raja.${_g.roleOf(_me)!.name}')});
+    }
     if (_g.phase == RmPhase.guess) {
-      if (_g.isBot(_g.mantri)) return tr('raja.thinking', {'name': _name(_g.mantri)});
+      if (_g.isBot(_g.mantri) || (_online && _g.mantri != _me)) return tr('raja.thinking', {'name': _name(_g.mantri)});
       return _passing ? tr('raja.guess_ask', {'name': _name(_g.mantri)}) : tr('raja.guess_you');
     }
-    if (!_passing) return tr(_g.caught ? 'raja.caught_solo' : 'raja.escaped_solo');
+    if (!_passing && !_online) return tr(_g.caught ? 'raja.caught_solo' : 'raja.escaped_solo');
     return tr(_g.caught ? 'raja.caught' : 'raja.escaped', {'name': _name(_g.seatOf(RmRole.chor)), 'mantri': _name(_g.mantri)});
   }
 
@@ -442,7 +605,12 @@ class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
             Text(_message(),
                 key: const ValueKey('rm_msg'), textAlign: TextAlign.center, style: const TextStyle(color: Pal.text, fontSize: 15.5, fontWeight: FontWeight.w800, height: 1.3)),
             if (note != null) Padding(padding: const EdgeInsets.only(top: 6), child: note),
-            if (_g.phase == RmPhase.face) ...[
+            if (_online && _g.waiting.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('⏱ ${_secondsLeft.clamp(0, 30)}', style: const TextStyle(color: Pal.textDim, fontSize: 12.5, fontWeight: FontWeight.w700)),
+              ),
+            if (_g.phase == RmPhase.face && _g.waiting.contains(_me)) ...[
               const SizedBox(height: 10),
               Row(children: [
                 for (final f in RmFace.values)
@@ -450,6 +618,10 @@ class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
                     child: Pressable(
                       key: ValueKey('rm_face_${f.name}'),
                       onTap: () {
+                        if (_online) {
+                          _send(RmGame.faceMove(_me, f));
+                          return;
+                        }
                         _g.showFace(f);
                         AppAudio.play(Sound.pop);
                         setState(() {});
@@ -532,9 +704,11 @@ class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
           ),
         ),
       const SizedBox(height: 14),
-      PremiumButton(key: const ValueKey('rm_again'), label: tr('common.play_again'), icon: Icons.replay_rounded, color: _tint, onTap: _again),
-      const SizedBox(height: 10),
-      PremiumButton(label: tr('common.menu'), icon: Icons.home_rounded, compact: true, onTap: () => Navigator.of(context).pop()),
+      if (!_online) ...[
+        PremiumButton(key: const ValueKey('rm_again'), label: tr('common.play_again'), icon: Icons.replay_rounded, color: _tint, onTap: _again),
+        const SizedBox(height: 10),
+      ],
+      PremiumButton(key: const ValueKey('rm_menu'), label: tr(_online ? 'online.back_lobby' : 'common.menu'), icon: Icons.home_rounded, compact: true, onTap: () => Navigator.of(context).pop()),
     ]);
   }
 
@@ -542,7 +716,9 @@ class _RajaMantriPlayScreenState extends State<RajaMantriPlayScreen> {
   Widget build(BuildContext context) => GameScaffold(
         title: _g.phase == RmPhase.over ? tr('game.raja_mantri.title') : tr('biz.round', {'n': _g.round, 'max': _g.rounds}),
         tint: _tint,
-        body: _g.phase == RmPhase.over
+        body: _online && _doc == null
+            ? const Center(child: CircularProgressIndicator(color: Pal.gold))
+            : _g.phase == RmPhase.over
             ? _final()
             : Stack(children: [
                 Column(children: [const SizedBox(height: 8), Expanded(child: _table()), if (_peek == null) _panel()]),

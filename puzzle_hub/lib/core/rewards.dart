@@ -223,7 +223,7 @@ class Rewards {
       source: 'game',
       gameId: gameId,
     );
-    WeekScore.record(won: true, stars: stars, replay: !first);
+    WeekScore.record(won: true, stars: stars, replay: !first, game: gameId);
     _events.add(
       RewardEvent(
         gameId: gameId,
@@ -260,7 +260,7 @@ class Rewards {
     try {
       AdsService.onLevelCompleted(gameId: gameId);
     } catch (_) {}
-    WeekScore.record(won: won);
+    WeekScore.record(won: won, game: gameId);
     _events.add(
       RewardEvent(gameId: gameId, type: 'run', score: score, won: won),
     );

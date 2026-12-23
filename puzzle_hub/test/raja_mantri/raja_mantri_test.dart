@@ -80,7 +80,7 @@ void main() {
     expect(caughtRate(RmLevel.easy, honest), inInclusiveRange(0.42, 0.58));
   });
 
-  test('first game on Home', () => expect(games.first.id, 'raja_mantri'));
+  test('first games on Home', () => expect([for (final g in games.take(3)) g.id], ['arrow_maze', 'maze_escape', 'raja_mantri']));
 
   testWidgets('menu builds on a small phone in every language', (t) async {
     t.view.physicalSize = const Size(320, 600);

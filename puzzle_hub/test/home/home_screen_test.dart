@@ -39,16 +39,17 @@ void main() {
       await _pumpHome(t, size);
       expect(t.takeException(), isNull);
 
-      for (final id in ['games', 'ludo', 'chess', 'shop', 'profile']) {
+      for (final id in ['games', 'leaderboard', 'chess', 'brain_age', 'profile']) {
         expect(find.byKey(ValueKey('nav_$id')), findsOneWidget);
       }
       expect(_stackIndex(t), 0);
       expect(find.text('Master G'), findsOneWidget);
       expect(find.byKey(const ValueKey('mountain_layout')), findsOneWidget);
 
-      await t.tap(find.byKey(const ValueKey('nav_shop')));
+      await t.tap(find.byKey(const ValueKey('nav_leaderboard')));
       await t.pump(const Duration(milliseconds: 500));
       expect(_stackIndex(t), 1);
+      expect(find.byKey(const ValueKey('week_card')), findsOneWidget);
       await t.tap(find.byKey(const ValueKey('nav_profile')));
       await t.pump(const Duration(milliseconds: 500));
       expect(_stackIndex(t), 2);

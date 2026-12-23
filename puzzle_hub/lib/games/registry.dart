@@ -36,17 +36,25 @@ import 'water_pipes/water_pipes_screen.dart';
 /// Release builds never set it, so hidden games stay hidden there.
 const bool kShowAllGames = bool.fromEnvironment('SHOW_ALL_GAMES');
 
+/// Always at the very top of Home, in this order.
+const kPinnedGames = ['arrow_maze', 'maze_escape'];
+
 final List<GameInfo> games = [
-  // Games opened in this release come first, then the usual order.
-  // (Firestore config/app.games can hide a game with 'off'.)
+  // Pinned games first, then those opened in this release, then the usual
+  // order. (Firestore config/app.games can hide a game with 'off'.)
+  for (final id in kPinnedGames)
+    for (final g in allGames)
+      if (g.id == id && (g.enabled || kShowAllGames) && !gameHidden(g.id)) g,
   for (final g in allGames)
     if ((g.enabled || kShowAllGames) &&
         !gameHidden(g.id) &&
+        !kPinnedGames.contains(g.id) &&
         kStageNewGames.contains(g.id))
       g,
   for (final g in allGames)
     if ((g.enabled || kShowAllGames) &&
         !gameHidden(g.id) &&
+        !kPinnedGames.contains(g.id) &&
         !kStageNewGames.contains(g.id))
       g,
 ];
@@ -54,7 +62,25 @@ final List<GameInfo> games = [
 /// Every game that exists in the codebase. To release a hidden game, flip its
 /// `enabled` flag to true (and bump the version).
 final List<GameInfo> allGames = [
-  // New and popular first.
+  // Arrow Maze and Maze Escape first, then the new and popular games.
+  GameInfo(
+    id: 'arrow_maze',
+    title: 'Arrow Maze',
+    subtitle: 'Lambe arrows ko bahar nikalo',
+    icon: Icons.alt_route_rounded,
+    emoji: '➰',
+    color: const Color(0xFF7C9CFF),
+    builder: (_) => const ArrowMazeScreen(),
+  ),
+  GameInfo(
+    id: 'maze_escape',
+    title: 'Maze Escape',
+    subtitle: 'Bhool-bhulaiya se sahi raasta dhoondo',
+    icon: Icons.route_rounded,
+    emoji: '🧭',
+    color: const Color(0xFFFFC857),
+    builder: (_) => const MazeEscapeScreen(),
+  ),
   GameInfo(
     id: 'raja_mantri',
     title: 'Raja Mantri Chor Sipahi',
@@ -106,24 +132,6 @@ final List<GameInfo> allGames = [
     emoji: '🧱',
     color: const Color(0xFFFF6FB5),
     builder: (_) => const BlockPuzzleScreen(),
-  ),
-  GameInfo(
-    id: 'arrow_maze',
-    title: 'Arrow Maze',
-    subtitle: 'Lambe arrows ko bahar nikalo',
-    icon: Icons.alt_route_rounded,
-    emoji: '➰',
-    color: const Color(0xFF7C9CFF),
-    builder: (_) => const ArrowMazeScreen(),
-  ),
-  GameInfo(
-    id: 'maze_escape',
-    title: 'Maze Escape',
-    subtitle: 'Bhool-bhulaiya se sahi raasta dhoondo',
-    icon: Icons.route_rounded,
-    emoji: '🧭',
-    color: const Color(0xFFFFC857),
-    builder: (_) => const MazeEscapeScreen(),
   ),
   GameInfo(
     id: 'ball_sort',

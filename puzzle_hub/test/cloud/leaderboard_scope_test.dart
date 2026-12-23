@@ -22,12 +22,12 @@ class FakeLeaderboardStore implements LeaderboardStore {
       _scoped(board, country).where((e) => e.score > score).length;
 
   @override
-  Future<int> put(String board, String uid, {required String name, required int score, String? country}) async {
+  Future<int> put(String board, String uid, {required String name, required int score, String? country, String? game}) async {
     final old = boards[board]?[uid]?.score ?? 0;
     final best = score > old ? score : old;
-    final body = entryData(name: name, score: best, country: country);
+    final body = entryData(name: name, score: best, country: country, game: game);
     (raw[board] ??= {})[uid] = body;
-    (boards[board] ??= {})[uid] = LeaderEntry(uid: uid, name: name, score: best, country: body['country'] as String?);
+    (boards[board] ??= {})[uid] = LeaderEntry(uid: uid, name: name, score: best, country: body['country'] as String?, game: body['game'] as String?);
     return best;
   }
 

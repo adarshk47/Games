@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../account/account_service.dart';
 import 'cloud_auth.dart';
 import 'cloud_service.dart';
+import 'nearby_service.dart';
 
 /// A signed-in player as other players see them.
 @immutable
@@ -80,6 +81,20 @@ class OnlineGame {
   bool get over => status == 'over';
   bool get whiteToMove => moves.length.isEven;
   String turnUid() => whiteToMove ? white : black;
+
+  /// A chess game of two phones next to each other (no Firestore).
+  static OnlineGame fromNearby(NearbyState s) => OnlineGame(
+        id: s.gameId!,
+        white: s.seated[0],
+        black: s.seated[1],
+        whiteName: s.seatNames[0],
+        blackName: s.seatNames[1],
+        moves: [for (final m in s.log) '$m'],
+        status: s.over ? 'over' : 'active',
+        result: s.result,
+        reason: s.reason,
+        updatedAt: s.updatedAt,
+      );
 
   static OnlineGame fromDoc(String id, Map<String, dynamic> d) => OnlineGame(
         id: id,
@@ -383,12 +398,14 @@ class OnlineService {
 
   // ---------------------------------------------------------------- games
 
-  Stream<OnlineGame?> watchGame(String id) =>
-      _db.collection('games').doc(id).snapshots().map((s) => s.exists ? OnlineGame.fromDoc(s.id, s.data()!) : null);
+  Stream<OnlineGame?> watchGame(String id) => NearbyPlay.owns(id)
+      ? NearbyPlay.I.watch(id).map(OnlineGame.fromNearby)
+      : _db.collection('games').doc(id).snapshots().map((s) => s.exists ? OnlineGame.fromDoc(s.id, s.data()!) : null);
 
   /// Appends my move (only accepted by the rules when it is my turn and
   /// exactly one move longer). [result]/[reason] end the game with it.
   Future<bool> sendMove(OnlineGame g, String uci, {String? result, String? reason}) async {
+    if (NearbyPlay.owns(g.id)) return NearbyPlay.I.act(g.id, g.moves.length, uci, over: result != null, result: result, reason: reason);
     try {
       await _db.collection('games').doc(g.id).update({
         'moves': [...g.moves, uci],
@@ -404,6 +421,10 @@ class OnlineService {
 
   /// Ends the game without a move (resign, abandoned opponent).
   Future<void> end(OnlineGame g, String result, String reason) async {
+    if (NearbyPlay.owns(g.id)) {
+      await NearbyPlay.I.act(g.id, g.moves.length, null, over: true, result: result, reason: reason);
+      return;
+    }
     try {
       await _db.collection('games').doc(g.id).update({
         'status': 'over',

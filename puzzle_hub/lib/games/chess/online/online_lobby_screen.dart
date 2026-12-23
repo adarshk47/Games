@@ -21,7 +21,7 @@ void openOnlineGame(BuildContext context, String gameId) {
 
 /// Accepts [c] (Chess or Ludo) and opens the new game.
 Future<void> acceptChallenge(Challenge c, NavigatorState? nav) async {
-  if (c.game == 'ludo' || c.game == 'snakes' || c.game == 'business') {
+  if (c.game != 'chess') {
     final id = await LudoOnline.I.acceptChallenge(c);
     if (nav != null) openBoardGame(nav, id, c.game);
   } else {
@@ -42,9 +42,10 @@ void installChallengePopup() {
         'ludo' => 'online.challenged_text_ludo',
         'snakes' => 'online.challenged_text_snakes',
         'business' => 'online.challenged_text_business',
+        'raja_mantri' => 'online.challenged_text_raja_mantri',
         _ => 'online.challenged_text',
       }),
-      emoji: switch (c.game) { 'ludo' => '🎲', 'snakes' => '🐍', 'business' => '💼', _ => '♟️' },
+      emoji: boardGameEmoji(c.game),
       actions: [
         DialogAction(tr('online.accept'), () async {
           try {

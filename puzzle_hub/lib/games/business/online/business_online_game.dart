@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/audio.dart';
+import '../../../core/cloud/nearby_service.dart';
 import '../../../core/cloud/online_service.dart';
 import '../../../core/i18n/i18n.dart';
 import '../../../core/rewards.dart';
@@ -40,7 +41,7 @@ class _BusinessOnlineGameScreenState extends State<BusinessOnlineGameScreen> {
   /// Each phone shows its own preferred board; the game itself is the same.
   final bool _world = Storage.getBool('business.pref.world');
 
-  String? get _me => OnlineService.I.uid;
+  String? get _me => NearbyPlay.meIn(widget.gameId);
   int get _mySeat => _doc?.players.indexOf(_me ?? '') ?? -1;
   bool get _myTurn => _g != null && _g!.phase != Phase.over && _g!.turn == _mySeat && !_sending;
 
@@ -129,7 +130,7 @@ class _BusinessOnlineGameScreenState extends State<BusinessOnlineGameScreen> {
     if (!Storage.getBool(key)) {
       Storage.setBool(key, true);
       Rewards.onGameEnd('business', score: _mySeat >= 0 ? g.worth(_mySeat) : 0, won: iWon, tier: 'online');
-      unawaited(OnlineService.I.recordResult(won: iWon, lost: !iWon));
+      if (!NearbyPlay.owns(widget.gameId)) unawaited(OnlineService.I.recordResult(won: iWon, lost: !iWon));
     }
     final order = [for (var p = 0; p < g.players; p++) p]..sort((a, b) => g.worth(b).compareTo(g.worth(a)));
     Future<void>.delayed(const Duration(milliseconds: 600), () {

@@ -16,6 +16,7 @@ import '../../core/ui/ui.dart';
 import 'logic/ludo_logic.dart';
 import 'ludo_board.dart';
 import 'ludo_table.dart';
+import '../nearby/nearby_screen.dart';
 import 'online/ludo_online_lobby.dart';
 
 const _tint = Color(0xFFE53935);
@@ -197,6 +198,8 @@ class _LudoScreenState extends State<LudoScreen> {
             ),
           ),
         ]),
+        const SizedBox(height: 12),
+        const NearbyButton(game: 'ludo'),
         _section(tr('ludo.players')),
         Wrap(spacing: 8, children: [
           for (final n in const [2, 3, 4]) _chip(tr('ludo.n_players', {'n': n}), _players == n, () => setState(() => _players = n), key: ValueKey('ludo_players_$n')),

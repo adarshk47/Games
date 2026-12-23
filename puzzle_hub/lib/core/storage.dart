@@ -41,6 +41,12 @@ class Storage {
   static Future<void> setGlobalBool(String key, bool v) => _p.setBool(key, v);
   static Future<void> removeGlobal(String key) => _p.remove(key);
 
+  /// This player's keys that start with [start] (without the user prefix).
+  static Iterable<String> keysStartingWith(String start) {
+    final full = _k(start);
+    return [for (final k in _p.getKeys()) if (k.startsWith(full)) k.substring(userPrefix.length)];
+  }
+
   /// Removes every key belonging to [prefix] (used when deleting an account).
   static Future<void> clearPrefix(String prefix) async {
     for (final k in _p.getKeys().where((k) => k.startsWith(prefix)).toList()) {
