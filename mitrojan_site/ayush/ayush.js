@@ -119,6 +119,20 @@
     if (e.key === 'Escape') { document.querySelectorAll('.dd.open').forEach(function (d) { d.classList.remove('open'); }); header.classList.remove('open'); }
   });
 
+  // ---- cart count in the header (the shop itself is in shop.js) ----
+  function cartCount(cart) {
+    if (!cart) { try { cart = JSON.parse(localStorage.getItem('ayush.cart')); } catch (e) {} }
+    var n = Object.values(cart || {}).reduce(function (s, q) { return s + (Number(q) || 0); }, 0);
+    var badge = document.getElementById('cartCount');
+    if (!badge) return;
+    badge.textContent = n;
+    badge.hidden = n === 0;
+  }
+  document.addEventListener('ayush:cart', function (e) { cartCount(e.detail); });
+  window.addEventListener('storage', function (e) { if (e.key === 'ayush.cart') cartCount(); });
+  window.addEventListener('pageshow', function () { cartCount(); });
+  cartCount();
+
   var saved = new URLSearchParams(location.search).get('lang');
   if (!I18N[saved]) {
     try { saved = localStorage.getItem('mitrojan.lang') || localStorage.getItem('ayush.lang'); } catch (e) { saved = null; }

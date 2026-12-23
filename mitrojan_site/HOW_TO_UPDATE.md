@@ -119,3 +119,16 @@ Yeh roktok **Firestore rules** mein hai. Account badalne / jodne ke liye:
 
 ⚠️ Yahi rules Master G games bhi use karte hain. Console mein hamesha woh `firestore_rules.txt` paste kariye jismein **AYUSH Vaidya bookings** wala hissa ho
 (woh hissa alag se `mitrojan_site\firestore_rules_ayush.txt` mein bhi rakha hai).
+
+---
+
+## 6. Demo shop (products, cart, checkout)
+
+Products ki list `ayush\shop.js` mein sabse upar `PRODUCTS` mein hai. Har product mein:
+- `price` = daam (sirf number), `name` / `desc` / `size` = [English, Hindi, Hinglish].
+- `photo: ''` khaali ho to banayi hui tasveer dikhti hai. Asli photo: file `ayush\images\` mein rakhiye aur `photo: 'images/ghee.jpg'` likhiye.
+- Delivery ka daam aur free delivery ki seema: `DELIVERY` aur `FREE_FROM`.
+
+Badalne ke baad `ayush_src\build.py` mein `VERSION` ka number 1 badhaiye, phir Build aur Deploy.
+
+⚠️ Yeh sirf demo hai: payment nahi hoti aur order kahin save nahi hota. Asli bikri se pehle payment company (jaise Razorpay), order save karna aur refund policy jodni hogi.

@@ -1,0 +1,82 @@
+/* AYUSH Vaidya demo shop – products.html, cart.html, checkout.html. */
+.demo-bar { background: #fff3c4; border: 1.5px dashed #d9a650; color: #6b470c; border-radius: 16px; padding: 10px 16px; margin: 20px 0 0; font-weight: 600; font-size: 16px; }
+.shop-head { padding: 34px 0 0; }
+.shop-head h1 { font-size: clamp(38px, 5.6vw, 66px); margin: 12px 0 10px; }
+.shop-head h1:focus, [tabindex="-1"]:focus { outline: none; }
+.shop-head p { color: var(--ink-2); font-size: 19px; margin: 0; max-width: 640px; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 18px; }
+.filters .chip { font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; padding: 7px 16px; }
+.filters .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+.pic { display: grid; place-items: center; overflow: hidden; }
+.pic svg { width: 100%; height: 100%; display: block; }
+.pic img { width: 100%; height: 100%; object-fit: cover; }
+.shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.prod { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.prod .pic { height: 210px; padding: 12px; }
+.prod .pic svg { transition: transform .25s; }
+.prod:hover .pic svg { transform: translateY(-4px) rotate(-1.5deg); }
+.prod .info { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.prod small, .line small { color: var(--ink-2); font-size: 14px; }
+.prod h3 { font-size: 23px; }
+.prod p { margin: 0; color: var(--ink-2); font-size: 16px; line-height: 1.45; }
+.prod .ask { font-size: 14px; font-weight: 600; color: #8a4b14; }
+.buy { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 12px; }
+.price { font-family: "Baloo 2", sans-serif; font-size: 24px; font-variant-numeric: tabular-nums; }
+.buy .btn { padding: 9px 16px; }
+.qty { display: inline-flex; align-items: center; border: 1.5px solid var(--leaf); border-radius: 999px; background: #fff; }
+.qty button { font: inherit; font-size: 22px; line-height: 1; width: 42px; height: 42px; border: 0; background: none; color: var(--leaf-d); cursor: pointer; border-radius: 50%; }
+.qty button:disabled { opacity: .35; cursor: default; }
+.qty b { min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translate(-50%, 140px); visibility: hidden; z-index: 40; background: var(--ink); color: #fff; border-radius: 16px; padding: 12px 18px; display: flex; gap: 8px 16px; flex-wrap: wrap; font-weight: 600; box-shadow: var(--shadow); transition: transform .25s, visibility .25s; width: max-content; max-width: calc(100% - 32px); }
+.toast.on { transform: translate(-50%, 0); visibility: visible; }
+.toast a { color: var(--sun); }
+
+.cols { display: grid; grid-template-columns: 1.5fr 1fr; gap: 22px; align-items: start; margin-top: 26px; }
+.lines { display: grid; gap: 14px; }
+.line { display: grid; grid-template-columns: 104px 1fr auto; gap: 16px; align-items: center; padding: 14px; }
+.line .pic { width: 104px; height: 104px; border-radius: 18px; }
+.line h3 { font-size: 21px; }
+.line .ctl { display: flex; gap: 12px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.link { font: inherit; font-weight: 600; font-size: 15px; border: 0; background: none; color: #a2483a; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 8px 4px; }
+.sum h2 { font-size: 24px; margin-bottom: 8px; }
+.sum .row { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; font-variant-numeric: tabular-nums; }
+.sum .row b { white-space: nowrap; }
+.sum .row.total { border-top: 1.5px solid var(--line); margin-top: 6px; padding-top: 12px; font-size: 21px; }
+.sum .note { margin: 6px 0 0; }
+.sum .btn { width: 100%; margin-top: 14px; }
+.empty { text-align: center; margin-top: 26px; padding: 44px 24px; }
+.empty .e { font-size: 60px; }
+.empty p { color: var(--ink-2); }
+
+.steps { display: flex; gap: 8px; list-style: none; padding: 0; margin: 22px 0 0; flex-wrap: wrap; }
+.steps li { font-weight: 700; color: var(--ink-2); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 5px 16px; }
+.steps li.on { background: var(--leaf-d); border-color: var(--leaf-d); color: #fff; }
+.panel h2 { font-size: 28px; margin-bottom: 14px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+.fields .full { grid-column: 1 / -1; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-weight: 700; font-size: 15px; }
+.field input { font: inherit; font-size: 17px; color: var(--ink); padding: 11px 14px; border: 1.5px solid #cfe0d6; border-radius: 14px; background: #fff; width: 100%; }
+.field input:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 4px rgba(47, 143, 91, .15); }
+.err { background: #fdecea; color: #7a2a20; border-radius: 14px; padding: 10px 14px; font-weight: 600; }
+.pays { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+.pays legend { font-weight: 700; margin-bottom: 8px; }
+.pays label { display: flex; gap: 14px; align-items: center; border: 1.5px solid #cfe0d6; border-radius: 16px; padding: 13px 16px; cursor: pointer; background: #fff; font-weight: 700; }
+.pays label:has(input:checked) { border-color: var(--leaf); background: #eefaf2; }
+.pays input { accent-color: var(--leaf); width: 20px; height: 20px; flex: none; }
+.pays small { display: block; font-weight: 500; color: var(--ink-2); }
+.ship { background: #f1f7f2; border-radius: 14px; padding: 10px 14px; margin: 0 0 16px; overflow-wrap: anywhere; }
+.acts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+.done { text-align: center; }
+.done .tick { font-size: 64px; line-height: 1.1; }
+.done .acts { justify-content: center; }
+
+@media (max-width: 960px) { .shop-grid { grid-template-columns: 1fr 1fr; } .cols { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .shop-grid, .fields { grid-template-columns: 1fr; }
+  .line { grid-template-columns: 84px 1fr; }
+  .line .pic { width: 84px; height: 84px; align-self: start; }
+  .line > .price { grid-column: 2; }
+}

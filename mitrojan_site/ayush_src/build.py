@@ -4,6 +4,8 @@ Every page shares the same <head>, top ticker, header menu and footer, so they l
 once. Page sources are in pages/*.src.html, split by markers:
 
     <!--title: ...-->  <!--description: ...-->  <!--nav: key-->
+    <!--robots: noindex-->  optional: keep the page out of search and sitemap.xml
+    __V__ anywhere in a page becomes VERSION (for shop.css / shop.js links)
     <!--style-->    page CSS (goes into <head>)
     <!--body-->     the <main> of the page
     <!--i18n-->     <script>window.AYUSH_PAGE = {...}</script> (loaded before ayush.js)
@@ -23,7 +25,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, '..', 'ayush'))
-VERSION = '7'  # bump when ayush.css / ayush.js change, so browsers fetch the new files
+VERSION = '10'  # bump when ayush.css / ayush.js change, so browsers fetch the new files
 SITE_URL = 'https://ayush.mitrojan.in/'
 
 # ---------------------------------------------------------------------------
@@ -134,6 +136,7 @@ TOP = """
     <a class="cta" href="{book}" data-i18n="navBook">Book now</a>
   </nav>
   <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="hi" aria-pressed="false" lang="hi">हिं</button><button type="button" data-lang="hinglish" aria-pressed="false">Hinglish</button></div>
+  <a class="cart-btn" href="cart.html" aria-label="Cart">🛒<b id="cartCount" hidden></b></a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Menu">☰</button>
 </div></header>
 """
@@ -411,12 +414,15 @@ def latest_section(arts):
 
 
 def split(src):
-    meta = dict(re.findall(r'<!--(title|description|nav): (.*?)-->', src))
+    meta = dict(re.findall(r'<!--(title|description|nav|robots): (.*?)-->', src))
     parts = {}
     for name in ('style', 'body', 'i18n', 'scripts'):
         m = re.search(rf'<!--{name}-->\n(.*?)(?=\n<!--(?:style|body|i18n|scripts)-->|\Z)', src, re.S)
         parts[name] = m.group(1).rstrip() if m else ''
     return meta, parts
+
+
+NOT_IN_SITEMAP = set()  # pages marked <!--robots: noindex-->
 
 
 def page(meta, parts, name):
@@ -431,7 +437,10 @@ def page(meta, parts, name):
     if parts['scripts']:
         html += parts['scripts'] + '\n'
     html += '</body>\n</html>\n'
-    return html
+    if meta.get('robots'):
+        NOT_IN_SITEMAP.add(name)
+        html = html.replace('</title>\n', f'</title>\n<meta name="robots" content="{meta["robots"]}">\n', 1)
+    return html.replace('__V__', VERSION)
 
 
 SUGGEST_BAR = """<div style="background:#1b1b3a;color:#ffd84d;font-weight:700;font-size:14px;padding:8px 16px;text-align:center;line-height:1.7">
@@ -456,7 +465,7 @@ def main():
         OUT = os.path.normpath(os.path.join(HERE, '..', 'ayush_suggest'))
         os.makedirs(OUT, exist_ok=True)
         live = os.path.normpath(os.path.join(HERE, '..', 'ayush'))
-        for static in ('ayush.css', 'ayush.js', 'booking.js', 'firebase-config.js', 'admin.html'):
+        for static in ('ayush.css', 'ayush.js', 'shop.css', 'shop.js', 'booking.js', 'firebase-config.js', 'admin.html'):
             shutil.copy(os.path.join(live, static), OUT)
         if os.path.isdir(IMAGES_DIR):
             shutil.copytree(IMAGES_DIR, os.path.join(OUT, 'images'), dirs_exist_ok=True)
@@ -475,7 +484,7 @@ def main():
 
 def write_seo_files(pages):
     # sitemap.xml + robots.txt so search engines find every public page; admin.html stays out.
-    urls = ''.join(f'  <url><loc>{SITE_URL}{"" if p == "index.html" else p}</loc></url>\n' for p in sorted(pages))
+    urls = ''.join(f'  <url><loc>{SITE_URL}{"" if p == "index.html" else p}</loc></url>\n' for p in sorted(pages) if p not in NOT_IN_SITEMAP)
     open(os.path.join(OUT, 'sitemap.xml'), 'w', encoding='utf-8').write(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n')
     open(os.path.join(OUT, 'robots.txt'), 'w', encoding='utf-8').write(

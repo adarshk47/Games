@@ -1,0 +1,37 @@
+<!--title: Your cart (demo shop) · AYUSH Vaidya-->
+<!--description: Your cart in the AYUSH Vaidya demo shop.-->
+<!--nav: products-->
+<!--robots: noindex-->
+<!--style-->
+<!--body-->
+<link rel="stylesheet" href="shop.css?v=__V__">
+<main class="wrap">
+  <p class="demo-bar" data-i18n="demoBar">🧪 Demo shop: products and prices are samples. Nothing is sold and no payment is taken.</p>
+  <div class="shop-head"><h1 id="cartTitle" tabindex="-1" data-i18n="h1">Your cart 🛒</h1></div>
+
+  <div class="card empty" id="cartEmpty" hidden>
+    <span class="e" aria-hidden="true">🧺</span>
+    <h2 data-i18n="emptyH">Your cart is empty</h2>
+    <p data-i18n="emptyP">Pick something from the shop to see how it works.</p>
+    <a class="btn primary" href="products.html" data-i18n="toShop">See products</a>
+  </div>
+
+  <div class="cols" id="cartFull" hidden>
+    <div class="lines" id="cartLines"></div>
+    <aside class="card sum">
+      <h2 data-i18n="sumH">Order summary</h2>
+      <div id="cartSum"></div>
+      <a class="btn primary" href="checkout.html" data-i18n="toCheckout">Go to checkout →</a>
+      <a class="btn" href="products.html" data-i18n="keep">Keep shopping</a>
+    </aside>
+  </div>
+</main>
+<!--i18n-->
+<script>
+window.AYUSH_PAGE = {
+  hi: { demoBar: '🧪 डेमो दुकान: प्रोडक्ट और दाम नमूने हैं। कुछ बेचा नहीं जा रहा और कोई भुगतान नहीं लिया जाता।', h1: 'आपका कार्ट 🛒', emptyH: 'आपका कार्ट ख़ाली है', emptyP: 'दुकान से कुछ चुनें और देखें यह कैसे काम करता है।', toShop: 'प्रोडक्ट देखें', sumH: 'ऑर्डर का हिसाब', toCheckout: 'चेकआउट करें →', keep: 'और सामान देखें' },
+  hinglish: { demoBar: '🧪 Demo shop: products aur daam sample hain. Kuch becha nahi ja raha aur koi payment nahi li jaati.', h1: 'Aapka cart 🛒', emptyH: 'Aapka cart khaali hai', emptyP: 'Shop se kuch chuniye aur dekhiye yeh kaise kaam karta hai.', toShop: 'Products dekho', sumH: 'Order ka hisaab', toCheckout: 'Checkout karo →', keep: 'Aur saamaan dekho' }
+};
+</script>
+<!--scripts-->
+<script src="shop.js?v=__V__"></script>

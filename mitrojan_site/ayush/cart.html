@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your cart (demo shop) · AYUSH Vaidya</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Your cart in the AYUSH Vaidya demo shop.">
+<meta name="theme-color" content="#2f8f5b">
+<link rel="canonical" href="https://ayush.mitrojan.in/cart.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AYUSH Vaidya by Mitrojan">
+<meta property="og:title" content="Your cart (demo shop) · AYUSH Vaidya">
+<meta property="og:description" content="Your cart in the AYUSH Vaidya demo shop.">
+<meta property="og:url" content="https://ayush.mitrojan.in/cart.html">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='14' fill='%232f8f5b'/><path d='M24 38 C24 26 16 20 10 18 C12 28 18 34 24 38Z' fill='%23c9f2dc'/><path d='M24 38 C24 24 30 14 38 10 C38 24 32 32 24 38Z' fill='%23fff'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ayush.css?v=10">
+<style>
+<!--body-->
+<link rel="stylesheet" href="shop.css?v=10">
+<main class="wrap">
+  <p class="demo-bar" data-i18n="demoBar">🧪 Demo shop: products and prices are samples. Nothing is sold and no payment is taken.</p>
+  <div class="shop-head"><h1 id="cartTitle" tabindex="-1" data-i18n="h1">Your cart 🛒</h1></div>
+
+  <div class="card empty" id="cartEmpty" hidden>
+    <span class="e" aria-hidden="true">🧺</span>
+    <h2 data-i18n="emptyH">Your cart is empty</h2>
+    <p data-i18n="emptyP">Pick something from the shop to see how it works.</p>
+    <a class="btn primary" href="products.html" data-i18n="toShop">See products</a>
+  </div>
+
+  <div class="cols" id="cartFull" hidden>
+    <div class="lines" id="cartLines"></div>
+    <aside class="card sum">
+      <h2 data-i18n="sumH">Order summary</h2>
+      <div id="cartSum"></div>
+      <a class="btn primary" href="checkout.html" data-i18n="toCheckout">Go to checkout →</a>
+      <a class="btn" href="products.html" data-i18n="keep">Keep shopping</a>
+    </aside>
+  </div>
+</main>
+</style>
+</head>
+<body>
+
+<div class="topbar" aria-hidden="true"><div class="track">
+  <span data-i18n="tk1">🌿 Ayurveda for today's life</span><span data-i18n="tk2">📹 15-minute online consultation</span><span data-i18n="tk3">🥗 Diet plans by Vaidya Pooja Gupta</span><span data-i18n="tk4">⚖️ Free BMI calculator</span><span data-i18n="tk5">🇮🇳 Across India, from home</span>
+  <span data-i18n="tk1">🌿 Ayurveda for today's life</span><span data-i18n="tk2">📹 15-minute online consultation</span><span data-i18n="tk3">🥗 Diet plans by Vaidya Pooja Gupta</span><span data-i18n="tk4">⚖️ Free BMI calculator</span><span data-i18n="tk5">🇮🇳 Across India, from home</span>
+</div></div>
+
+<header class="site"><div class="wrap">
+  <a class="logo" href="index.html" aria-label="AYUSH Vaidya home">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f8f5b"/><stop offset="1" stop-color="#1fa39a"/></linearGradient></defs><rect width="48" height="48" rx="15" fill="url(#lg)"/><path d="M24 38 C24 26 16 20 10 18 C12 28 18 34 24 38Z" fill="#c9f2dc"/><path d="M24 38 C24 24 30 14 38 10 C38 24 32 32 24 38Z" fill="#fff"/><circle cx="36" cy="36" r="5" fill="#ffd84d"/></svg>
+    <span><b data-i18n="brand">AYUSH Vaidya</b><small data-i18n="brandSub">by Mitrojan</small></span>
+  </a>
+  <nav class="main" id="mainNav" aria-label="Main">
+    <div class="dd"><button type="button" aria-expanded="false"><span data-i18n="navDoctors">Doctors</span> ▾</button>
+      <div class="dd-menu">
+        <a href="dolly.html"><span class="av">DG</span><span><span data-i18n="ddDolly">Vaidya Dolly Gupta</span><small data-i18n="ddDollyRole">General Physician</small></span></a>
+        <a href="pooja.html"><span class="av">PG</span><span><span data-i18n="ddPooja">Vaidya Pooja Gupta</span><small data-i18n="ddPoojaRole">Diet, Nutrition &amp; Lifestyle</small></span></a>
+      </div>
+    </div>
+    <a href="benefits.html" data-i18n="navBenefits">Benefits</a>
+    <a href="consult.html" data-i18n="navConsult">General Physician</a>
+    <a href="diet.html" data-i18n="navDiet">Diet plan</a>
+    <a href="products.html" aria-current="page" data-i18n="navProducts">Products</a>
+    <a href="history.html" data-i18n="navHistory">History</a>
+    <div class="dd"><button type="button" aria-expanded="false"><span data-i18n="navMore">More</span> ▾</button>
+      <div class="dd-menu">
+        <a href="prakriti.html"><span class="av">🧬</span><span data-i18n="mQuiz">Prakriti quiz</span></a>
+        <a href="trust.html"><span class="av">🛡️</span><span data-i18n="mTrust">Doctors' credentials</span></a>
+        <a href="reviews.html"><span class="av">⭐</span><span data-i18n="mReviews">Reviews</span></a>
+        <a href="articles.html"><span class="av">📰</span><span data-i18n="mArticles">Health articles</span></a>
+        <a href="contact.html"><span class="av">📞</span><span data-i18n="mContact">Contact</span></a>
+        <a href="policies.html"><span class="av">⚖️</span><span data-i18n="mPolicies">Policies</span></a>
+      </div>
+    </div>
+    <a class="cta" href="index.html#book" data-i18n="navBook">Book now</a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="hi" aria-pressed="false" lang="hi">हिं</button><button type="button" data-lang="hinglish" aria-pressed="false">Hinglish</button></div>
+  <a class="cart-btn" href="cart.html" aria-label="Cart">🛒<b id="cartCount" hidden></b></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Menu">☰</button>
+</div></header>
+
+<link rel="stylesheet" href="shop.css?v=10">
+<main class="wrap">
+  <p class="demo-bar" data-i18n="demoBar">🧪 Demo shop: products and prices are samples. Nothing is sold and no payment is taken.</p>
+  <div class="shop-head"><h1 id="cartTitle" tabindex="-1" data-i18n="h1">Your cart 🛒</h1></div>
+
+  <div class="card empty" id="cartEmpty" hidden>
+    <span class="e" aria-hidden="true">🧺</span>
+    <h2 data-i18n="emptyH">Your cart is empty</h2>
+    <p data-i18n="emptyP">Pick something from the shop to see how it works.</p>
+    <a class="btn primary" href="products.html" data-i18n="toShop">See products</a>
+  </div>
+
+  <div class="cols" id="cartFull" hidden>
+    <div class="lines" id="cartLines"></div>
+    <aside class="card sum">
+      <h2 data-i18n="sumH">Order summary</h2>
+      <div id="cartSum"></div>
+      <a class="btn primary" href="checkout.html" data-i18n="toCheckout">Go to checkout →</a>
+      <a class="btn" href="products.html" data-i18n="keep">Keep shopping</a>
+    </aside>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="fcols">
+      <div><b data-i18n="brand">AYUSH Vaidya</b><p class="note" style="color:#a9c7b6;margin:6px 0 0" data-i18n="fAbout">Online Ayurveda care by Mitrojan.</p></div>
+      <div><a href="dolly.html" data-i18n="ddDolly">Vaidya Dolly Gupta</a><a href="pooja.html" data-i18n="ddPooja">Vaidya Pooja Gupta</a><a href="consult.html" data-i18n="navConsult">General Physician</a><a href="diet.html" data-i18n="navDiet">Diet plan</a></div>
+      <div><a href="benefits.html" data-i18n="navBenefits">Benefits</a><a href="products.html" data-i18n="navProducts">Products</a><a href="history.html" data-i18n="navHistory">History</a><a href="prakriti.html" data-i18n="mQuiz">Prakriti quiz</a><a href="articles.html" data-i18n="mArticles">Health articles</a></div>
+      <div><a href="trust.html" data-i18n="mTrust">Doctors' credentials</a><a href="reviews.html" data-i18n="mReviews">Reviews</a><a href="contact.html" data-i18n="mContact">Contact</a><a href="policies.html" data-i18n="mPolicies">Policies</a><a href="admin.html" data-i18n="fAdmin">Clinic login</a><a href="https://mitrojan.in/" data-i18n="fHome">Mitrojan home</a></div>
+    </div>
+  </div>
+  <div class="wrap note" style="color:#a9c7b6;margin-top:16px"><span data-i18n="fNote">This website does not give medical advice. In an emergency, call 112.</span> · <span data-i18n="fRights">© 2026 Mitrojan · Ideal World</span></div>
+</footer>
+<a class="wa-float" href="https://wa.me/919310335795" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬</a>
+
+<script>
+window.AYUSH_PAGE = {
+  hi: { demoBar: '🧪 डेमो दुकान: प्रोडक्ट और दाम नमूने हैं। कुछ बेचा नहीं जा रहा और कोई भुगतान नहीं लिया जाता।', h1: 'आपका कार्ट 🛒', emptyH: 'आपका कार्ट ख़ाली है', emptyP: 'दुकान से कुछ चुनें और देखें यह कैसे काम करता है।', toShop: 'प्रोडक्ट देखें', sumH: 'ऑर्डर का हिसाब', toCheckout: 'चेकआउट करें →', keep: 'और सामान देखें' },
+  hinglish: { demoBar: '🧪 Demo shop: products aur daam sample hain. Kuch becha nahi ja raha aur koi payment nahi li jaati.', h1: 'Aapka cart 🛒', emptyH: 'Aapka cart khaali hai', emptyP: 'Shop se kuch chuniye aur dekhiye yeh kaise kaam karta hai.', toShop: 'Products dekho', sumH: 'Order ka hisaab', toCheckout: 'Checkout karo →', keep: 'Aur saamaan dekho' }
+};
+</script>
+<script src="ayush.js?v=10"></script>
+<script src="shop.js?v=10"></script>
+</body>
+</html>

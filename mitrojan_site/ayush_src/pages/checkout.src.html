@@ -1,0 +1,91 @@
+<!--title: Checkout (demo shop) · AYUSH Vaidya-->
+<!--description: Checkout in the AYUSH Vaidya demo shop.-->
+<!--nav: products-->
+<!--robots: noindex-->
+<!--style-->
+<!--body-->
+<link rel="stylesheet" href="shop.css?v=__V__">
+<main class="wrap">
+  <p class="demo-bar" data-i18n="demoBar">🧪 Demo checkout: no payment is taken and nothing you type here is saved or sent. Please don't enter real details.</p>
+  <div class="shop-head"><h1 data-i18n="h1">Checkout</h1></div>
+
+  <div class="card empty" id="coEmpty" hidden>
+    <span class="e" aria-hidden="true">🧺</span>
+    <h2 data-i18n="emptyH">Your cart is empty</h2>
+    <p data-i18n="emptyP">Add a product first, then come back to checkout.</p>
+    <a class="btn primary" href="products.html" data-i18n="toShop">See products</a>
+  </div>
+
+  <div id="coMain" hidden>
+    <ol class="steps"><li id="dot-address" data-i18n="s1">Address</li><li id="dot-payment" data-i18n="s2">Payment</li><li id="dot-done" data-i18n="s3">Done</li></ol>
+    <div class="cols">
+      <div>
+        <section class="card panel" id="step-address">
+          <h2 tabindex="-1" data-i18n="addrH">Delivery address</h2>
+          <form id="addrForm" novalidate autocomplete="off">
+            <div class="fields">
+              <div class="field"><label for="oName" data-i18n="fName">Name</label><input id="oName" name="name" maxlength="60" value="Demo Customer"></div>
+              <div class="field"><label for="oPhone" data-i18n="fPhone">Mobile number</label><input id="oPhone" name="phone" inputmode="numeric" maxlength="10" value="9000000000"></div>
+              <div class="field full"><label for="oAddr" data-i18n="fAddr">Address</label><input id="oAddr" name="address" maxlength="120" value="12, Sample Street"></div>
+              <div class="field"><label for="oCity" data-i18n="fCity">City</label><input id="oCity" name="city" maxlength="40" value="New Delhi"></div>
+              <div class="field"><label for="oPin" data-i18n="fPin">PIN code</label><input id="oPin" name="pin" inputmode="numeric" maxlength="6" value="110001"></div>
+              <div class="err full" id="addrErr" role="alert" hidden></div>
+            </div>
+            <div class="acts"><button class="btn primary" type="submit" data-i18n="toPay">Continue to payment →</button><a class="btn" href="cart.html" data-i18n="backCart">← Back to cart</a></div>
+          </form>
+        </section>
+
+        <section class="card panel" id="step-payment" hidden>
+          <h2 tabindex="-1" data-i18n="payH">Payment</h2>
+          <p class="ship"><b data-i18n="shipL">Deliver to:</b> <span id="shipTo"></span></p>
+          <form id="payForm">
+            <fieldset class="pays"><legend data-i18n="payL">How would you like to pay?</legend>
+              <label><input type="radio" name="pay" value="upi" checked><span><span data-i18n="pUpi">📱 UPI</span><small data-i18n="pUpiS">Any UPI app</small></span></label>
+              <label><input type="radio" name="pay" value="card"><span><span data-i18n="pCard">💳 Debit / credit card</span><small data-i18n="pCardS">The real shop will use a secure payment company's page</small></span></label>
+              <label><input type="radio" name="pay" value="cod"><span><span data-i18n="pCod">💵 Cash on delivery</span><small data-i18n="pCodS">Pay when the parcel arrives</small></span></label>
+            </fieldset>
+            <div class="acts"><button class="btn primary" type="submit"><span data-i18n="payBtn">Place demo order</span> · <span id="payTotal"></span></button><button class="btn" type="button" id="backAddr" data-i18n="backAddr">← Change address</button></div>
+            <p class="note" data-i18n="payNote">This is a demo. You will not be charged and we never ask for a card number, UPI PIN or OTP here.</p>
+          </form>
+        </section>
+
+        <section class="card panel done" id="step-done" hidden>
+          <span class="tick" aria-hidden="true">✅</span>
+          <h2 tabindex="-1" data-i18n="doneH">Demo order placed</h2>
+          <p><span data-i18n="noL">Order number:</span> <b id="orderNo"></b> · <span data-i18n="byL">Payment:</span> <b id="orderPay"></b></p>
+          <p class="note" data-i18n="doneP">This was only a demo, so nothing will be delivered and no money was taken.</p>
+          <div class="acts"><a class="btn primary" href="products.html" data-i18n="again">Back to products</a></div>
+        </section>
+      </div>
+
+      <aside class="card sum">
+        <h2 data-i18n="sumH">Order summary</h2>
+        <div id="coLines"></div>
+        <div id="coSum"></div>
+      </aside>
+    </div>
+  </div>
+</main>
+<!--i18n-->
+<script>
+window.AYUSH_PAGE = {
+  hi: {
+    demoBar: '🧪 डेमो चेकआउट: कोई भुगतान नहीं लिया जाता और यहाँ लिखा कुछ भी सेव या भेजा नहीं जाता। कृपया असली जानकारी न डालें।', h1: 'चेकआउट',
+    emptyH: 'आपका कार्ट ख़ाली है', emptyP: 'पहले कोई प्रोडक्ट डालें, फिर चेकआउट पर आएँ।', toShop: 'प्रोडक्ट देखें', s1: 'पता', s2: 'भुगतान', s3: 'पूरा',
+    addrH: 'डिलीवरी का पता', fName: 'नाम', fPhone: 'मोबाइल नंबर', fAddr: 'पता', fCity: 'शहर', fPin: 'पिन कोड', toPay: 'भुगतान पर जाएँ →', backCart: '← कार्ट पर वापस',
+    payH: 'भुगतान', shipL: 'यहाँ भेजें:', payL: 'आप कैसे भुगतान करना चाहेंगे?', pUpi: '📱 UPI', pUpiS: 'कोई भी UPI ऐप', pCard: '💳 डेबिट / क्रेडिट कार्ड', pCardS: 'असली दुकान में सुरक्षित पेमेंट कंपनी का पेज खुलेगा', pCod: '💵 कैश ऑन डिलीवरी', pCodS: 'पार्सल आने पर भुगतान करें',
+    payBtn: 'डेमो ऑर्डर करें', backAddr: '← पता बदलें', payNote: 'यह डेमो है। आपसे पैसे नहीं लिए जाएँगे, और हम यहाँ कभी कार्ड नंबर, UPI PIN या OTP नहीं माँगते।',
+    doneH: 'डेमो ऑर्डर हो गया', noL: 'ऑर्डर नंबर:', byL: 'भुगतान:', doneP: 'यह सिर्फ़ डेमो था, इसलिए कुछ डिलीवर नहीं होगा और कोई पैसा नहीं लिया गया।', again: 'प्रोडक्ट पर वापस', sumH: 'ऑर्डर का हिसाब'
+  },
+  hinglish: {
+    demoBar: '🧪 Demo checkout: koi payment nahi li jaati aur yahan likha kuch bhi save ya bheja nahi jaata. Please asli details mat daaliye.', h1: 'Checkout',
+    emptyH: 'Aapka cart khaali hai', emptyP: 'Pehle koi product daaliye, phir checkout par aaiye.', toShop: 'Products dekho', s1: 'Pata', s2: 'Payment', s3: 'Ho gaya',
+    addrH: 'Delivery ka pata', fName: 'Naam', fPhone: 'Mobile number', fAddr: 'Pata', fCity: 'Shehar', fPin: 'PIN code', toPay: 'Payment par jao →', backCart: '← Cart par wapas',
+    payH: 'Payment', shipL: 'Yahan bhejein:', payL: 'Aap kaise payment karna chahenge?', pUpi: '📱 UPI', pUpiS: 'Koi bhi UPI app', pCard: '💳 Debit / credit card', pCardS: 'Asli shop mein secure payment company ka page khulega', pCod: '💵 Cash on delivery', pCodS: 'Parcel aane par payment karo',
+    payBtn: 'Demo order karo', backAddr: '← Pata badlo', payNote: 'Yeh demo hai. Aapse paise nahi liye jayenge, aur hum yahan kabhi card number, UPI PIN ya OTP nahi maangte.',
+    doneH: 'Demo order ho gaya', noL: 'Order number:', byL: 'Payment:', doneP: 'Yeh sirf demo tha, isliye kuch deliver nahi hoga aur koi paisa nahi liya gaya.', again: 'Products par wapas', sumH: 'Order ka hisaab'
+  }
+};
+</script>
+<!--scripts-->
+<script src="shop.js?v=__V__"></script>

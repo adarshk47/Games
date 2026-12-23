@@ -38,7 +38,7 @@ img, svg { max-width: 100%; }
 .topbar .track { display: inline-flex; gap: 46px; padding: 6px 0; animation: tick 40s linear infinite; }
 @keyframes tick { to { transform: translateX(-50%); } }
 header.site { position: sticky; top: 0; z-index: 20; background: rgba(244, 250, 243, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
-header.site .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
+header.site .wrap { max-width: 1340px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
 .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; flex: none; }
 .logo svg { width: 44px; height: 44px; transition: transform .3s; }
 .logo:hover svg { transform: rotate(-10deg) scale(1.06); }
@@ -46,7 +46,7 @@ header.site .wrap { display: flex; align-items: center; justify-content: space-b
 .logo small { display: block; font-size: 12px; color: var(--ink-2); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; }
 .menu-btn { display: none; font: inherit; font-size: 22px; background: #fff; border: 1px solid var(--line); border-radius: 12px; width: 44px; height: 44px; cursor: pointer; }
 nav.main { display: flex; align-items: center; gap: 4px; }
-nav.main a, .dd > button { text-decoration: none; font: inherit; font-weight: 600; font-size: 16px; padding: 7px 12px; border-radius: 12px; border: 0; background: none; color: var(--ink); cursor: pointer; }
+nav.main a, .dd > button { white-space: nowrap; text-decoration: none; font: inherit; font-weight: 600; font-size: 16px; padding: 7px 12px; border-radius: 12px; border: 0; background: none; color: var(--ink); cursor: pointer; }
 nav.main a:hover, .dd > button:hover, nav.main a[aria-current="page"] { background: rgba(47, 143, 91, .12); }
 .dd { position: relative; }
 .dd-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 230px; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 8px; display: none; }
@@ -59,6 +59,9 @@ nav.main a.cta:hover { filter: brightness(1.08); }
 .lang { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-left: 6px; flex: none; }
 .lang button { font: inherit; font-weight: 700; font-size: 13px; border: 0; background: none; color: var(--ink); padding: 3px 10px; border-radius: 999px; cursor: pointer; }
 .lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+.cart-btn { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; font-size: 20px; text-decoration: none; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.cart-btn b { position: absolute; top: -7px; right: -7px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 999px; background: #b3341f; color: #fff; font-size: 12px; line-height: 21px; text-align: center; }
 
 /* ---------- Common blocks ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font: inherit; font-weight: 700; font-size: 16px;
@@ -97,7 +100,7 @@ footer.site .fcols b { font-family: "Baloo 2", sans-serif; font-size: 22px; }
 .dd-menu small { display: block; font-size: 12px; color: var(--ink-2); line-height: 1.2; }
 @media (max-width: 680px) { footer.site .fcols { grid-template-columns: 1fr 1fr; } }
 
-@media (max-width: 1240px) {
+@media (max-width: 1340px) {
   .menu-btn { display: grid; place-items: center; }
   nav.main { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; background: #fff; border-bottom: 1px solid var(--line); padding: 10px 16px 16px; box-shadow: var(--shadow); display: none; max-height: calc(100vh - 80px); overflow-y: auto; }
   header.site.open nav.main { display: flex; }
@@ -108,13 +111,13 @@ footer.site .fcols b { font-family: "Baloo 2", sans-serif; font-size: 22px; }
   .lang { margin-left: auto; }
 }
 @media (max-width: 420px) {
-  header.site .wrap { gap: 8px; }
+  header.site .wrap { gap: 6px; }
   .logo { gap: 8px; }
   .logo svg { width: 38px; height: 38px; }
   .logo small { display: none; }
-  .logo b { font-size: 17px; }
-  .lang button { padding: 3px 7px; font-size: 12px; }
-  .menu-btn { width: 40px; height: 40px; }
+  .logo b { font-size: 17px; width: min-content; }  /* two short lines, so the cart button fits */
+  .lang button { padding: 3px 6px; font-size: 12px; }
+  .menu-btn, .cart-btn { width: 38px; height: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
