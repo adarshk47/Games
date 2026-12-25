@@ -2,3 +2,6 @@ google-services.json
 
 # local APK copies
 /MasterG-*.apk
+
+# Dart debug symbols of release builds (for reading crash stack traces)
+/symbols/

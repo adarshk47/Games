@@ -217,3 +217,9 @@ styles, Bus Jam bus-stop + park look, ad-free grant / coupon re-checked when the
   for Raja Mantri, Ludo, Snakes, Business and Chess (hotspot / same Wi-Fi, 4-digit room code, TCP port 47832,
   lib/core/cloud/nearby_service.dart). Online over internet stays too. Code is done; still to try on two real
   phones. User will give more improvements for 3.4.0 later: do not build its AAB before that.
+- 2026-12-25 3.4.0 "top level" part 1: music loops as OGG (6.8 MB -> 0.9 MB; tools/audio/make_music.py converts
+  with ffmpeg), no network waits at start (config/app, coupons and ad-free grants use the saved state and refresh in
+  the background; a config/app change now shows from the NEXT start), crash safety (lib/core/app_errors.dart: errors
+  caught, friendly note instead of a grey box, last 5 errors kept on the phone and added to "Send feedback" mails
+  only), release builds keep Dart debug symbols outside the app (--split-debug-info=../symbols/<version>, script
+  puzzle_hub/build/w/lane_build34.sh). Keep the symbols folder of every released version.

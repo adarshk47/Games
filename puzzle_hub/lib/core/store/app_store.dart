@@ -7,6 +7,7 @@ import 'package:in_app_review/in_app_review.dart';
 import 'package:in_app_update/in_app_update.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app_errors.dart';
 import '../account/account_service.dart';
 import '../app_info.dart';
 import '../storage.dart';
@@ -130,7 +131,7 @@ My feedback about ${AppInfo.name}:
 
 ---
 Name: ${a.name}
-App version: ${AppInfo.version}''';
+App version: ${AppInfo.version}${AppErrors.forFeedback()}''';
     final uri = Uri(
       scheme: 'mailto',
       path: feedbackEmail,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -7,7 +8,8 @@ import 'cloud/cloud_service.dart';
 import 'storage.dart';
 
 /// One app (3.0.0) that can look like each staged release, switched from
-/// Firestore `config/app` without an app update:
+/// Firestore `config/app` without an app update (a change shows from the
+/// next start of the app):
 ///
 /// * stage 1 – Dominoes and the rest; Business, Brain Age, Saanp-Seedhi and
 ///   Mom Memory "Coming soon"; Neon Night theme, classic sounds.
@@ -52,9 +54,18 @@ class ReleaseStage {
 
   /// Applies the cached config, then (when online) the fresh one. Call once
   /// at startup after Firebase is ready and before anything reads [games].
+  /// Uses the saved switch at once; the fresh one from Firestore is saved for
+  /// the next start. Only the very first start (nothing saved yet) waits for
+  /// it, at most 3 s.
   static Future<void> load() async {
-    _apply(_cached());
+    final cached = _cached();
+    _apply(cached);
     if (!CloudService.available) return;
+    if (cached.isEmpty) return _fetch(apply: true);
+    unawaited(_fetch(apply: false));
+  }
+
+  static Future<void> _fetch({required bool apply}) async {
     try {
       final d = await FirebaseFirestore.instance
           .collection('config')
@@ -68,7 +79,7 @@ class ReleaseStage {
           if (data[k] != null) k: data[k],
       };
       await Storage.setGlobalString(_kCache, jsonEncode(keep));
-      _apply(keep);
+      if (apply) _apply(keep);
     } catch (e) {
       debugPrint('release stage: $e');
     }

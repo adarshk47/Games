@@ -157,7 +157,7 @@ class AppAudio with WidgetsBindingObserver {
       _music ??= AudioPlayer();
       await _music!.setReleaseMode(ReleaseMode.loop);
       await _music!.setVolume(0.35);
-      await _music!.play(AssetSource('audio/music_${_file(_track)}.wav'));
+      await _music!.play(AssetSource('audio/music_${_file(_track)}.ogg'));
       _musicStarted = true;
     } catch (e) {
       debugPrint('music failed: $e');

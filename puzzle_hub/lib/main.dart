@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'core/app_errors.dart';
 import 'core/store/update_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,6 +27,7 @@ import 'games/chess/online/online_lobby_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppErrors.install();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await Storage.init();
   await I18n.init();
@@ -41,12 +43,12 @@ Future<void> main() async {
   await AppThemeController.init();
   await AppAudio.init();
   // Optional services: a failure here must never block the app from starting.
-  for (final init in [
-    CouponService.refresh,
-    AdFreeGrant.refresh,
-    AdsService.init,
-    ReminderService.init,
-  ]) {
+  // Coupons and ad-free grants use their saved state at once and check
+  // Firestore in the background (no waiting for the network at start).
+  for (final init in [CouponService.refresh, AdFreeGrant.refresh]) {
+    unawaited(init().catchError((Object e) => debugPrint('service refresh failed: $e')));
+  }
+  for (final init in [AdsService.init, ReminderService.init]) {
     try {
       await init();
     } catch (e) {

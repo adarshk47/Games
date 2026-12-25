@@ -3,6 +3,7 @@
 
 const Map<String, Map<String, String>> euroStrings = {
   'de': {
+    "common.part_failed": "Dieser Teil konnte nicht laden. Geh zurück und versuch es nochmal.",
     "cloud.week.compare": "Du gegen die anderen",
     "cloud.week.to_pass": "Noch {points} Punkte, um {name} zu überholen",
     "cloud.week.leading": "Du führst mit {points} Punkten vor {name}",
@@ -1636,6 +1637,7 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 Steine gingen zurück aufs Feld",
   },
   'fr': {
+    "common.part_failed": "Cette partie n’a pas pu s’ouvrir. Reviens en arrière et réessaie.",
     "cloud.week.compare": "Toi contre les autres",
     "cloud.week.to_pass": "Encore {points} points pour dépasser {name}",
     "cloud.week.leading": "Tu mènes de {points} points devant {name}",
@@ -3266,6 +3268,7 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 tuiles sont retournées sur le plateau",
   },
   'es': {
+    "common.part_failed": "Esta parte no se pudo cargar. Vuelve atrás e inténtalo de nuevo.",
     "cloud.week.compare": "Tú contra los demás",
     "cloud.week.to_pass": "{points} puntos más para superar a {name}",
     "cloud.week.leading": "Vas {points} puntos por delante de {name}",
@@ -4914,6 +4917,7 @@ const Map<String, Map<String, String>> euroStrings = {
     "tile_match.returned": "3 fichas volvieron al tablero",
   },
   'it': {
+    "common.part_failed": "Questa parte non si è aperta. Torna indietro e riprova.",
     "cloud.week.compare": "Tu contro gli altri",
     "cloud.week.to_pass": "Ancora {points} punti per superare {name}",
     "cloud.week.leading": "Sei avanti a {name} di {points} punti",

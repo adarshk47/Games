@@ -1,6 +1,7 @@
 """Original game music loops + sound effects for Master G (pure Python, no
 dependencies). Every melody here is composed for this app (no samples, no
-copyrighted tunes). Output: 22.05 kHz mono 16-bit WAV, seamless loops.
+copyrighted tunes). Output: 22.05 kHz mono 16-bit WAV, seamless loops;
+music loops are then converted to OGG (needs ffmpeg).
 
     python make_music.py OUT_DIR
 """
@@ -174,6 +175,21 @@ def save(name, b, gain_db=-1.0):
         w.setframerate(SR)
         w.writeframes(b''.join(struct.pack('<h', int(max(-1.0, min(1.0, v * g)) * 32767)) for v in b))
     print('wrote', name, f'{len(b) / SR:.1f}s')
+    if name.startswith('music_'):
+        _to_ogg(f'{OUT}/{name}.wav')
+
+
+def _to_ogg(path):
+    """The app plays music loops as OGG (about 1/8 of the WAV size)."""
+    import os
+    import shutil
+    import subprocess
+    ff = shutil.which('ffmpeg')
+    if not ff:
+        print('  ffmpeg not found: convert', path, 'to .ogg by hand')
+        return
+    subprocess.run([ff, '-v', 'error', '-y', '-i', path, '-c:a', 'libvorbis', '-q:a', '5', path[:-4] + '.ogg'], check=True)
+    os.remove(path)
 
 
 # Chord helpers (MIDI root, quality)
