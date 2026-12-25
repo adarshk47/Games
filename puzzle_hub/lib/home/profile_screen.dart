@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/level/level_ui.dart';
 import '../core/account/account_service.dart';
 import '../core/account/auth_screens.dart';
 import '../core/cloud/cloud_auth.dart';
@@ -524,6 +525,8 @@ class _ProfileBodyState extends State<_ProfileBody> {
               ),
             ),
           ),
+        const LevelCard(),
+        const SizedBox(height: 14),
         _Head(tr('home.profile.cloud_account')),
         _cloudCard(),
         const SizedBox(height: 12),

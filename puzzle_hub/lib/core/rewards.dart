@@ -8,6 +8,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'ads/ads_service.dart';
 import 'audio.dart';
 import 'i18n/i18n.dart';
+import 'level/player_level.dart';
 import 'cloud/week_score.dart';
 import 'storage.dart';
 import 'store/app_store.dart';
@@ -207,6 +208,7 @@ class Rewards {
     int? score,
     String? tier,
   }) {
+    PlayerLevel.beforeGame();
     final done = 'rec.$gameId.done.$levelKey';
     final first = !Storage.getBool(done);
     if (first) Storage.setBool(done, true);
@@ -224,6 +226,7 @@ class Rewards {
       gameId: gameId,
     );
     WeekScore.record(won: true, stars: stars, replay: !first, game: gameId);
+    _addXp(won: true, stars: stars, replay: !first);
     _events.add(
       RewardEvent(
         gameId: gameId,
@@ -249,6 +252,7 @@ class Rewards {
     bool won = false,
     String? tier,
   }) {
+    PlayerLevel.beforeGame();
     _record(gameId, won: won, score: score);
     _recordTier(gameId, tier, won: won, score: score);
     if (won) unawaited(_afterWin(gameId));
@@ -261,9 +265,17 @@ class Rewards {
       AdsService.onLevelCompleted(gameId: gameId);
     } catch (_) {}
     WeekScore.record(won: won, game: gameId);
+    _addXp(won: won);
     _events.add(
       RewardEvent(gameId: gameId, type: 'run', score: score, won: won),
     );
+  }
+
+  /// Player Level XP for a finished game; a new level pays coins.
+  static void _addXp({required bool won, int stars = 0, bool replay = false}) {
+    for (final u in PlayerLevel.onGame(won: won, stars: stars, replay: replay)) {
+      unawaited(addCoins(u.coins, label: tr('level.lv', {'n': u.level}), playSound: false, source: 'achievement'));
+    }
   }
 
   /// Per-difficulty records for category leaderboards (`rec.<game>.t.<tier>.*`).

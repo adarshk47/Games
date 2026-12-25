@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'core/level/level_ui.dart';
 import 'core/app_errors.dart';
 import 'core/store/update_gate.dart';
 import 'package:flutter/material.dart';
@@ -58,6 +59,7 @@ Future<void> main() async {
   AppAudio.startMusic();
   unawaited(GameShortcuts.init()); // widget taps / icon shortcuts
   installChallengePopup(); // online chess requests from other players
+  installLevelUpToast(); // "Level 12!" after a game
   runApp(const PuzzleHubApp());
   // After the first frame: Play shows its own dialog if an update exists.
   unawaited(Future<void>.delayed(const Duration(seconds: 3), AppStore.checkForUpdate));

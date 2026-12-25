@@ -12,6 +12,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../core/level/level_ui.dart';
 import '../core/account/account_service.dart';
 import '../core/daily/daily_hub_screen.dart';
 import '../core/game_info.dart';
@@ -799,18 +800,25 @@ class _Header extends StatelessWidget {
           ],
         ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.05, end: 0),
         const SizedBox(height: 14),
-        Text(
-          a.justRegistered
-              ? tr('home.welcome_new', {'name': name})
-              : tr('home.welcome_back', {'name': name}),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: festive ? Festive.zariLight : Pal.text,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
+        Row(children: [
+          Expanded(
+            child: Text(
+              a.justRegistered
+                  ? tr('home.welcome_new', {'name': name})
+                  : tr('home.welcome_back', {'name': name}),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: festive ? Festive.zariLight : Pal.text,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
-        ).animate(delay: 100.ms).fadeIn(duration: 450.ms),
+          const SizedBox(width: 8),
+          // The player's level; tap for the titles and how to earn XP.
+          const Flexible(child: LevelChip()),
+        ]).animate(delay: 100.ms).fadeIn(duration: 450.ms),
         const SizedBox(height: 2),
         Text(
           tr('home.tagline'),

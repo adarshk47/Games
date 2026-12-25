@@ -93,7 +93,7 @@ class SyncMerge {
   SyncMerge._();
 
   static const coinKeys = {'coins', 'coins.earned', 'coins.spent'};
-  static const _counters = {'plays', 'wins', 'levels', 'completed', 'unlocked', 'level', 'sessions', 'minutes', 'played', 'last'};
+  static const _counters = {'plays', 'wins', 'levels', 'completed', 'unlocked', 'level', 'sessions', 'minutes', 'played', 'last', 'xp'};
 
   static final _minesBest = RegExp(r'^mines\.[^.]+\.best$');
   static final _ballSortBest = RegExp(r'^ball_sort\.[^.]+\.best\.');

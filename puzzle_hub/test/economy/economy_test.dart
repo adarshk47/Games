@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:puzzle_hub/core/level/player_level.dart';
 import 'package:puzzle_hub/core/ads/ads_service.dart';
 import 'package:puzzle_hub/core/economy/continue_offer.dart';
 import 'package:puzzle_hub/core/rewards.dart';
@@ -69,6 +70,13 @@ void main() {
   });
 
   group('reward amounts', () {
+    // Only the game's own coins here (no level reached on the way).
+    setUp(() async {
+      await Storage.setInt('player.xp', PlayerLevel.totalFor(50));
+      await Storage.setInt('player.level', 50);
+      PlayerLevel.recheck();
+    });
+
     test('first completion = 3 + stars, replay = 1', () {
       expect(Rewards.onLevelComplete('g', 'l1', stars: 3), 6);
       expect(Rewards.onLevelComplete('g', 'l1', stars: 3), 1);

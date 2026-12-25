@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import '../release_stage.dart';
 import '../i18n/i18n.dart';
 import '../storage.dart';
 
@@ -52,7 +51,8 @@ enum AppLayout {
 
   /// Order in Settings: the default first.
   static List<AppLayout> get picker => [mountain, travel, for (final l in values) if (l.index < mountain.index) l];
-  bool get available => !isNew || kStage >= kNewLayoutsStage;
+  /// Every layout is free for everybody (3.4.0), whatever the stage.
+  bool get available => true;
 
   /// Localised label (keys `home.layout.<name>`).
   String get label => tr('home.layout.$name');
