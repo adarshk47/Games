@@ -223,3 +223,15 @@ styles, Bus Jam bus-stop + park look, ad-free grant / coupon re-checked when the
   caught, friendly note instead of a grey box, last 5 errors kept on the phone and added to "Send feedback" mails
   only), release builds keep Dart debug symbols outside the app (--split-debug-info=../symbols/<version>, script
   puzzle_hub/build/w/lane_build34.sh). Keep the symbols folder of every released version.
+
+## Player Level (part 2, done)
+
+- Level 1–100 for all games together. XP: 10 per finished game, +15 for a
+  win, +5 per star of a new level, +20 for the first game of the day.
+- 12 titles (Naya Khiladi → Master G), each with its own frame colour.
+- Each new level pays 20 + 2×level coins (coin history: "achievement").
+- XP never goes below what the old records are worth, so old players and
+  players restored from the cloud keep their level (no coins for those).
+- Profile: level card. Home: level chip next to the welcome line. Tap
+  either for the Level screen.
+- Every home layout is now free in every stage.
