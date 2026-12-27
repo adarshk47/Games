@@ -3,7 +3,10 @@
     "public": "public",
     "ignore": [
       "firebase.json",
-      "**/.*"
+      "**/.*",
+      "play/v1/**",
+      "play/v2/**",
+      "play/v3/**"
     ],
     "cleanUrls": false,
     "headers": [

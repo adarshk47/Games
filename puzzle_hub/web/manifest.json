@@ -3,9 +3,9 @@
   "short_name": "Master G",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#1C0805",
-  "theme_color": "#4A1410",
-  "description": "16 brain puzzle games in one app: Block Puzzle, 2048, Chess, Sudoku and more.",
+  "background_color": "#120A2E",
+  "theme_color": "#3B1C7A",
+  "description": "27 games in one: Ludo, Raja Mantri, Chess, Business, Solitaire, Sudoku and more.",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../core/account/account_service.dart';
@@ -14,13 +15,14 @@ import '../ludo/online/ludo_online_lobby.dart';
 
 const _tint = Color(0xFF0EA5E9);
 
-/// Menu button of every game that can be played nearby.
+/// Menu button of every game that can be played nearby. Not on the website:
+/// a browser cannot open a room for other phones.
 class NearbyButton extends StatelessWidget {
   const NearbyButton({super.key, required this.game});
   final String game;
 
   @override
-  Widget build(BuildContext context) => GlassCard(
+  Widget build(BuildContext context) => kIsWeb ? const SizedBox.shrink() : GlassCard(
         key: const ValueKey('nearby_open'),
         blur: 0,
         glow: _tint.withValues(alpha: 0.4),
