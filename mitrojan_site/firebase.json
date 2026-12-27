@@ -1,6 +1,12 @@
 {
   "hosting": [
-    { "site": "mitrojan", "public": "home", "ignore": ["firebase.json", "**/.*"] },
+    { "site": "mitrojan", "public": "home", "ignore": ["firebase.json", "**/.*"],
+      "redirects": [{ "source": "/ak47", "destination": "https://ak47.mitrojan.in/", "type": 302 }],
+      "headers": [
+        { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+        { "source": "**/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+        { "source": "**/*.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+      ] },
     { "site": "ayush-mitrojan", "public": "ayush", "ignore": ["firebase.json", "**/.*"] },
     { "site": "bittumobile-mitrojan", "public": "bittumobile", "ignore": ["firebase.json", "**/.*"] }
   ]
