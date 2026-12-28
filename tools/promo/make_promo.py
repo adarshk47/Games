@@ -7,6 +7,9 @@
 The same with "en". Voice lines are read from vo_<scene>.wav in the work
 folder (puzzle_hub/build/promo/<language>). The screens are the real app,
 recorded frame by frame by the Flutter test.
+
+PROMO_SET=ad34 makes the 3.4.0 ad instead (Ludo, Raja Mantri, Business and
+play nearby without internet; work folder build/promo/ad34_<language>).
 """
 import json
 import math
@@ -19,7 +22,8 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 LANG = sys.argv[2] if len(sys.argv) > 2 else 'hi'
-WORK = os.path.join(ROOT, 'puzzle_hub', 'build', 'promo', LANG)
+SET = os.environ.get('PROMO_SET', 'v33')
+WORK = os.path.join(ROOT, 'puzzle_hub', 'build', 'promo', LANG if SET == 'v33' else f'{SET}_{LANG}')
 OUT = os.path.join(ROOT, 'Promo video')
 sys.path.insert(0, os.path.join(HERE, '..', 'icon'))
 import make_icon as ico  # noqa: E402
@@ -56,7 +60,31 @@ SCENES = dict(
         ('outro', 'Master G! Get it on the Play Store now. Come on, show us your game!', 'Master G', 'Free on the Play Store'),
     ],
 )[LANG]
-CARDS = ('intro', 'outro')
+# The 3.4.0 ad: three board games and playing nearby without internet.
+AD_LENGTH = dict(intro=2.6, ludo=4.6, raja=6.0, biz=4.6, nearby=5.4, premium=4.6, outro=3.4)
+AD_SCENES = dict(
+    hi=[
+        ('intro', 'रुको! लूडो, राजा मंत्री और बिज़नेस, अब एक ही ऐप में!', 'Master G', 'लूडो • राजा मंत्री • बिज़नेस'),
+        ('ludo', 'लूडो खेलो, गोटी काटो, और दोस्तों को हराओ!', 'लूडो', 'कंप्यूटर, दोस्त या ऑनलाइन'),
+        ('raja', 'राजा मंत्री चोर सिपाही! चेहरा पढ़ो, चोर पकड़ो। अब ऑनलाइन भी!', 'राजा मंत्री चोर सिपाही', 'अब ऑनलाइन भी!'),
+        ('biz', 'बिज़नेस में शहर ख़रीदो, सौदे करो। फुल बॉस वाली फ़ील!', 'बिज़नेस', 'शहर ख़रीदो, बॉस बनो'),
+        ('nearby', 'इंटरनेट नहीं? कोई बात नहीं! कोड बताओ, पास बैठे दोस्तों के साथ खेलो!', 'बिना इंटरनेट', '4 अंकों का कोड बताओ, खेलो'),
+        ('premium', 'और ऐड्स से छुट्टी! सिर्फ़ नौ रुपये में पूरा महीना, एक चाय से भी सस्ता!', '👑 Ads हटाओ', '☕ एक चाय से भी सस्ता!|1 महीना'),
+        ('outro', 'मास्टर जी! प्ले स्टोर से मुफ़्त डाउनलोड करो!', 'Master G', 'Play Store से मुफ़्त डाउनलोड करो'),
+    ],
+    en=[
+        ('intro', 'Wait! Ludo, Raja Mantri and Business, all in one free app!', 'Master G', 'Ludo • Raja Mantri • Business'),
+        ('ludo', 'Roll the dice, cut their tokens, and beat your friends!', 'Ludo', 'Computer, friends or online'),
+        ('raja', 'Raja Mantri Chor Sipahi! Read the faces, catch the thief. Now online too!', 'Raja Mantri Chor Sipahi', 'Now online too!'),
+        ('biz', 'In Business, buy cities and make deals. Total boss mode!', 'Business', 'Buy cities, be the boss'),
+        ('nearby', 'No internet? No problem! Share a code and play with the friends next to you!', 'No internet? No problem', 'Share a 4-digit code and play'),
+        ('premium', 'And no ads, for just nine rupees a month. Cheaper than a cup of tea!', '👑 No ads', '☕ Cheaper than a cup of tea!|a month'),
+        ('outro', 'Master G! Download it free on the Play Store!', 'Master G', 'Free on the Play Store'),
+    ],
+)[LANG]
+if SET == 'ad34':
+    LENGTH, SCENES = AD_LENGTH, AD_SCENES
+CARDS = ('intro', 'premium', 'outro')
 # width, height, screen box (x, y, w, h)
 FORMATS = {'vertical': (1080, 1920, (200, 372, 680, 1471)), 'landscape': (1920, 1080, (1300, 38, 464, 1004))}
 FONT = "font-family=\"'Nirmala UI','Segoe UI',sans-serif\" font-weight=\"800\""
@@ -100,7 +128,17 @@ def card(kind, id_, title, sub):
     w, h, (x, y, sw, sh) = FORMATS[kind]
     bg = f'<g transform="translate({w / 2} {h / 2}) scale({max(w, h) / 1000}) translate(-512 -512)">{ico.BG}</g>'
     gold = 'fill="url(#gold)" stroke="#2A0E4F" stroke-width="10" paint-order="stroke"'
-    if id_ in CARDS:
+    if id_ == 'premium':
+        # "No ads for ₹9 a month": the price big, the tea cup line below.
+        sub, per = sub.split('|')
+        v = kind == 'vertical'
+        ty, py, my, sy = (h * .26, h * .58, h * .66, h * .80) if v else (h * .20, h * .64, h * .76, h * .91)
+        body = (f'<text x="{w / 2}" y="{ty}" text-anchor="middle" {FONT} font-size="{fit(title, 130 if v else 110, w * .9)}" fill="#fff">{title}</text>'
+                f'<text x="{w / 2}" y="{py}" text-anchor="middle" font-size="{460 if v else 380}" font-family="Segoe UI Black" {gold}>₹9</text>'
+                f'<text x="{w / 2}" y="{my}" text-anchor="middle" {FONT} font-size="{80 if v else 66}" fill="#FFD369">{per}</text>'
+                f'<rect x="{w * .07}" y="{sy - (95 if v else 78)}" width="{w * .86}" height="{140 if v else 112}" rx="{70 if v else 56}" fill="#ffffff" fill-opacity=".14" stroke="#FFD369" stroke-width="4"/>'
+                f'<text x="{w / 2}" y="{sy}" text-anchor="middle" {FONT} font-size="{fit(sub, 70 if v else 62, w * .8)}" fill="#fff">{sub}</text>')
+    elif id_ in CARDS:
         k = .62 if kind == 'vertical' else .5
         cy = h * (.40 if kind == 'vertical' else .36)
         ty = h * (.70 if kind == 'vertical' else .80)
@@ -151,7 +189,7 @@ def video():
                     f'[1:v]scale={sw}:{sh}:flags=lanczos,format=rgba[s];[2:v]format=gray[m];[s][m]alphamerge[p];[0:v][p]overlay={x}:{y}:eof_action=repeat,{fade}[v]',
                     '-map', '[v]', *enc)
             parts.append(p)
-            if LANG == 'hi' and kind == 'vertical' and id_ not in CARDS:
+            if SET == 'v33' and LANG == 'hi' and kind == 'vertical' and id_ not in CARDS:
                 shots = os.path.join(ROOT, 'puzzle_hub', 'store_assets', 'screens_3.3.0_hi')
                 os.makedirs(shots, exist_ok=True)
                 run('ffmpeg', '-y', '-ss', f'{d * .62:.2f}', '-i', p, '-frames:v', '1', '-update', '1', os.path.join(shots, f'{len(parts) - 1:02d}_{id_}.png'))
@@ -170,7 +208,7 @@ def video():
             out.append(f'[x{k}]')
 
         for id_, *_rest in SCENES:
-            add(os.path.join(sfx, 'celebrate.wav' if id_ in CARDS else 'swoosh.wav'), t, .5, hits)
+            add(os.path.join(sfx, {'premium': 'coins.wav'}.get(id_, 'celebrate.wav' if id_ in CARDS else 'swoosh.wav')), t, .5, hits)
             if vo(id_):
                 add(vo(id_), t + .2, 1.6, voices)
             t += dur[id_]
@@ -183,7 +221,8 @@ def video():
             base = '[duck][vo]'
         n = len(hits) + (2 if voices else 1)
         chain.append(base + ''.join(hits) + f'amix=inputs={n}:normalize=0:duration=longest,atrim=0:{total},loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[out]')
-        final = os.path.join(OUT, f"MasterG_3.3.0_{dict(hi='Hindi', en='English')[LANG]}_{kind}.mp4")
+        name = dict(v33='3.3.0', ad34='3.4.0_Ad')[SET]
+        final = os.path.join(OUT, f"MasterG_{name}_{dict(hi='Hindi', en='English')[LANG]}_{kind}.mp4")
         run('ffmpeg', '-y', '-i', silent, '-i', music, *args, '-filter_complex', ';'.join(chain),
             '-map', '0:v', '-map', '[out]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{total}', final)
         print(final, seconds(final), 's', os.path.getsize(final) // 1024, 'KB')

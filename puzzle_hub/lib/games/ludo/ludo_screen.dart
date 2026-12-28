@@ -254,6 +254,11 @@ class _LudoScreenState extends State<LudoScreen> {
 /// An offline game (bots and / or players sharing this phone).
 class LudoPlayScreen extends StatefulWidget {
   const LudoPlayScreen({super.key, required this.setup, this.resume = const []});
+
+  /// Delay before bots act (shorter in tests and promo recordings).
+  @visibleForTesting
+  static Duration botDelay = const Duration(milliseconds: 650);
+
   final LudoSetup setup;
   final List<LudoAction> resume;
 
@@ -313,9 +318,8 @@ class _LudoPlayScreenState extends State<LudoPlayScreen> {
     _drive();
   }
 
-  /// Delay before bots act (shorter in tests).
-  @visibleForTesting
-  static Duration botDelay = const Duration(milliseconds: 650);
+  /// Delay before bots act (shorter in tests and promo recordings).
+  static Duration get botDelay => LudoPlayScreen.botDelay;
 
   @override
   void initState() {
@@ -451,9 +455,13 @@ class _LudoPlayScreenState extends State<LudoPlayScreen> {
         rollSeq: _rollSeq,
         onRoll: _humanRoll,
         onToken: (i) => _act(LudoAction.move(_g.turn, i)),
-        status: _g.last.lostTurn
-            ? tr('ludo.three_sixes')
-            : (_g.last.passed && _g.pending == null ? tr('ludo.no_move', {'n': _g.last.rolled ?? 0}) : null),
+        // What happened to the last roll, while the others play. On a
+        // player's own turn the table says "Tap the dice" instead.
+        status: _humanTurn
+            ? null
+            : _g.last.lostTurn
+                ? tr('ludo.three_sixes')
+                : (_g.last.passed && _g.pending == null ? tr('ludo.no_move', {'n': _g.last.rolled ?? 0}) : null),
       ),
     );
   }

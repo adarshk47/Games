@@ -31,15 +31,19 @@ SAY = dict(
 बिज़नेस bˈɪznəs|जैकपॉट ɟˈɛːkpɔːʈ|सौदे sˈɔːdeː|ताज़ा tˈaːzaː|ख़बरें kʰˈʌbɾẽː|बॉस bˈɔːs|फ़ील fˈiːl
 ब्लॉक blˈɔːk|पज़ल pˈʌzəl|वाइल्ड ʋˈaːɪlɖ|कार्ड kˈaːɾɖ|फँस pʰˈʌ̃s|गए ɡˈʌeː|अपना ˈʌpnaː|खुद kʰˈʊd|बनाओ bənˈaːoː
 पाँच pˈãːc|छोटे cʰˈoːʈeː|टेस्ट ʈˈeːsʈ|दो dˈoː|देखो dˈeːkʰoː|की kiː|उम्र ˈʊmɾ|कितनी kˈɪtniː|निकली nˈɪkliː
-प्ले plˈeː|स्टोर sʈˈoːɾ|अभी əbʰˈiː|डाउनलोड ɖˈaːʊnloːɖ|चलो cˈʌloː|दिखाओ dɪkʰˈaːoː""",
-    en='raja ɹˈɑʤə|mantri mˈʌntɹi|chor ʧˈɔɹ|sipahi sɪpˈɑhi|solitaire sˈɑlətˌɛɹ')
+प्ले plˈeː|स्टोर sʈˈoːɾ|अभी əbʰˈiː|डाउनलोड ɖˈaːʊnloːɖ|चलो cˈʌloː|दिखाओ dɪkʰˈaːoː
+लूडो lˈuːɖoː|ही hiː|काटो kˈaːʈoː|दोस्तों dˈoːstõː|हराओ həɾˈaːoː|ऑनलाइन ˈɔːnlaːɪn|भी bʰiː|शहर ʃˈʌhəɾ|ख़रीदो kʰəɾˈiːdoː
+इंटरनेट ˈɪnʈəɾneːʈ|नहीं nəhˈĩː|कोई kˈoːiː|कोड kˈoːɖ|बताओ bətˈaːoː|पास pˈaːs|बैठे bˈɛːʈʰeː|के keː|साथ sˈaːtʰ|मुफ़्त mˈʊft
+ऐड्स ˈɛːɖs|छुट्टी cʰˈʊʈʈiː|सिर्फ़ sˈɪɾf|नौ nˈɔː|रुपये ɾʊpˈəjeː|पूरा pˈuːɾaː|महीना məhˈiːnaː|चाय cˈaːj|सस्ता sˈʌstaː""",
+    en='raja ɹˈɑʤə|mantri mˈʌntɹi|chor ʧˈɔɹ|sipahi sɪpˈɑhi|solitaire sˈɑlətˌɛɹ|ludo lˈudoʊ|tokens tˈoʊkənz|cities sˈɪtiz|rupees ɹupˈiz')
 DEFAULT = dict(hi=('hf_alpha', 1.2), en=('af_heart', 1.12))
 
 
 def lines(lang):
     """(scene, voice line) from SCENES in make_promo.py, without importing it."""
     tree = ast.parse(open(os.path.join(HERE, 'make_promo.py'), encoding='utf-8').read())
-    call = next(n.value.value for n in tree.body if isinstance(n, ast.Assign) and n.targets[0].id == 'SCENES')
+    name = 'AD_SCENES' if os.environ.get('PROMO_SET') == 'ad34' else 'SCENES'
+    call = next(n.value.value for n in tree.body if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id == name)
     return [(s[0], s[1]) for s in ast.literal_eval(next(k.value for k in call.keywords if k.arg == lang))]
 
 
@@ -65,7 +69,8 @@ def main():
     lang = sys.argv[1]
     voice = sys.argv[2] if len(sys.argv) > 2 else DEFAULT[lang][0]
     speed = float(sys.argv[3]) if len(sys.argv) > 3 else DEFAULT[lang][1]
-    out = sys.argv[4] if len(sys.argv) > 4 else os.path.join(BUILD, 'promo', lang)
+    ad = os.environ.get('PROMO_SET', 'v33')
+    out = sys.argv[4] if len(sys.argv) > 4 else os.path.join(BUILD, 'promo', lang if ad == 'v33' else f'{ad}_{lang}')
     os.makedirs(out, exist_ok=True)
 
     def f(n):

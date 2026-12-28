@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:puzzle_hub/core/cloud/nearby_service.dart';
 import 'package:puzzle_hub/core/i18n/i18n.dart';
 import 'package:puzzle_hub/core/rewards.dart';
 import 'package:puzzle_hub/core/storage.dart';
@@ -23,6 +24,9 @@ import 'package:puzzle_hub/games/brain_age/brain_tests.dart';
 import 'package:puzzle_hub/games/brain_age/logic/brain_age_logic.dart';
 import 'package:puzzle_hub/games/business/business_screen.dart';
 import 'package:puzzle_hub/games/four_row/four_row_screen.dart';
+import 'package:puzzle_hub/games/ludo/ludo_board.dart';
+import 'package:puzzle_hub/games/ludo/ludo_screen.dart';
+import 'package:puzzle_hub/games/nearby/nearby_screen.dart';
 import 'package:puzzle_hub/games/nonogram/logic/nonogram_logic.dart';
 import 'package:puzzle_hub/games/nonogram/nonogram_screen.dart';
 import 'package:puzzle_hub/games/raja_mantri/logic/raja_mantri_logic.dart';
@@ -165,6 +169,7 @@ void main() {
 
     Future<void> scene(String id, Future<void> Function(_Rec r) body) async {
       if (_only.isNotEmpty && !_only.split(',').contains(id)) return;
+      if (!secs.containsKey(id)) return; // not in this video
       final r = _Rec(t, id, secs[id]!.toDouble());
       await body(r);
       await r.rest();
@@ -203,6 +208,95 @@ void main() {
       await r.frames(34);
       await r.tap(_k('rm_chit_1'), travel: 12, after: 62);
       await r.tap(_k('rm_seat_${g.seatOf(RmRole.chor)}'), travel: 16, after: 50);
+    });
+
+    await scene('ludo', (r) async {
+      LudoPlayScreen.botDelay = const Duration(milliseconds: 10);
+      await r.show(const LudoPlayScreen(setup: LudoSetup(mode: LudoMode.cpu, players: 4, level: 1, quick: true, seed: 7)));
+      Finder glow() => find.byWidgetPredicate((w) => w is LudoToken && w.glow);
+      bool roll() => find.byWidgetPredicate((w) => w is LudoDice && w.enabled).evaluate().isNotEmpty;
+      // Off camera: a few rounds, so tokens are out on the board.
+      for (var i = 0, mine = 0; i < 1500 && mine < 14; i++) {
+        await t.pump(const Duration(milliseconds: 40));
+        if (roll()) {
+          await t.tap(_k('ludo_dice'));
+          mine++;
+        } else if (glow().evaluate().isNotEmpty) {
+          await t.tap(glow().first, warnIfMissed: false);
+        }
+      }
+      LudoPlayScreen.botDelay = const Duration(milliseconds: 380);
+      while (!roll() && !r.full) {
+        await t.pump(const Duration(milliseconds: 100));
+        if (glow().evaluate().isNotEmpty) await t.tap(glow().first, warnIfMissed: false);
+      }
+      await r.frames(8);
+      while (!r.full) {
+        if (roll()) {
+          await r.tap(_k('ludo_dice'), travel: 8, after: 20);
+        } else if (glow().evaluate().isNotEmpty) {
+          await r.tap(glow().last, travel: 8, after: 12);
+        } else {
+          await r.frames(3);
+        }
+      }
+      LudoPlayScreen.botDelay = const Duration(milliseconds: 650);
+    });
+
+    await scene('nearby', (r) async {
+      final host = NearbyPlay.test('promo_host', port: 0);
+      final guests = <NearbyPlay>[];
+      await Storage.setString('near.name', 'Asha');
+      Future<void> wait(int n) async {
+        for (var i = 0; i < n && !r.full; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 15)));
+          await r.frames(1);
+        }
+      }
+
+      Future<void> join(String name) async {
+        await t.runAsync(() async {
+          final g = NearbyPlay.test(name, port: host.port);
+          final st = host.state.value!;
+          await g.join(NearbyRoom(host: InternetAddress.loopbackIPv4, game: st.game, code: st.code), name);
+          guests.add(g);
+        });
+      }
+
+      await r.show(NearbyScreen(game: 'ludo', play: host, addresses: () async => [InternetAddress.loopbackIPv4]));
+      await r.frames(14);
+      await t.ensureVisible(_k('near_make'));
+      await t.pump();
+      // Finger to the button, then the tap that opens the room.
+      final make = t.getCenter(_k('near_make'));
+      for (var i = 1; i <= 8; i++) {
+        r.finger.value = (Offset.lerp(make + const Offset(60, 120), make, Curves.easeInOut.transform(i / 8))!, i == 8);
+        await r.frames(1);
+      }
+      await t.runAsync(() => t.tap(_k('near_make')));
+      r.finger.value = (make, false);
+      await wait(22);
+      r.finger.value = null;
+      await join('Binod');
+      await wait(26);
+      await join('Chintu');
+      await wait(26);
+      await join('Deepu');
+      // Start at the very end: the game opening is not part of the scene.
+      final left = r.total - r.n - 15;
+      if (left > 0) await wait(left);
+      if (_k('near_start').evaluate().isNotEmpty) {
+        await t.ensureVisible(_k('near_start'));
+        await t.pump();
+        await r.tap(_k('near_start'), travel: 10, after: 1);
+      }
+      await r.rest();
+      await t.runAsync(() async {
+        for (final g in guests) {
+          await g.leave();
+        }
+        await host.leave();
+      });
     });
 
     await scene('four', (r) async {
